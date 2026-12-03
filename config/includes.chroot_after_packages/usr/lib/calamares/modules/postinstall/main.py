@@ -3,20 +3,25 @@
 # Module job Calamares "postinstall" — etapes personnalisees au moment de
 # l'installation, appliquees sur la cible montee (rootMountPoint).
 #
-# Parametres lus dans /etc/calamares/modules/postinstall.conf (cle = valeur) ;
-# une cle vide desactive l'etape :
-#   - static_ip / static_prefix / static_gateway / dns_servers :
-#       IP statique + DNS du systeme installe (profil NetworkManager)
-#   - snmp_trap_ip : le systeme installe envoie ses traps SNMP (logs)
-#       vers ce collecteur (snmpd, trap2sink)
-#   - smb_server / smb_share / smb_user / smb_password :
-#       montage SMB au boot du systeme installe (fstab + /etc/smbcredentials)
-#   - ssh_key_comment : une clef ed25519 est generee dans la cible (root,
-#       et l'utilisateur cree par le module "users" si connu), puis la clef
-#       PUBLIQUE est deposee sur le partage SMB avec smbclient
+# - IP statique + DNS, collecteur SNMP, commentaire de clef : lus dans
+#   /etc/calamares/modules/postinstall.conf (cle = valeur, cle vide = ignore).
+# - Identifiants SMB + case "monter au demarrage" : saisis INTERACTIVEMENT
+#   via un formulaire zenity (rien n'est stocke en clair sur l'ISO) ; les
+#   cles smb_* de la conf servent de repli si zenity est indisponible.
 #
-# Le choix login/mot de passe du nouvel utilisateur et le mot de passe root
-# sont gerees par le module Calamares "users" (etc/calamares/modules/users.conf).
+# Etapes :
+#   - static_ip / static_prefix / static_gateway / dns_servers :
+#       profil NetworkManager StaticLAN.nmconnection dans la cible
+#   - snmp_trap_ip : snmpd de la cible envoie ses traps (logs) vers ce
+#       collecteur (trap2sink), service active
+#   - SMB : si la case est cochee, //serveur/partage monte au boot
+#       (fstab + /etc/smbcredentials 0600 dans la cible) ; dans tous les
+#       cas, la clef SSH publique est deposee sur le partage (smbclient)
+#   - clef ed25519 generee dans la cible (root + utilisateur du module
+#       "users" si connu)
+#
+# Login/mot de passe du nouvel utilisateur et mot de passe root : module
+# Calamares "users" (etc/calamares/modules/users.conf).
 # =============================================================================
 
 import os
@@ -55,6 +60,46 @@ def append_target(root, path, line):
 
 def chroot(root, *cmd):
     subprocess.check_call(["chroot", root] + [str(c) for c in cmd])
+
+
+def prompt_smb(cfg):
+    """Formulaire interactif (zenity) : serveur/partage/utilisateur/mot de
+    passe SMB + case a cocher 'monter au demarrage'. Repli sur la conf."""
+    fallback = {
+        "smb_server": cfg.get("smb_server", ""),
+        "smb_share": cfg.get("smb_share", ""),
+        "smb_user": cfg.get("smb_user", ""),
+        "smb_password": cfg.get("smb_password", ""),
+        "smb_automount": cfg.get("smb_automount", "true").lower() in ("1", "true", "yes", "on"),
+    }
+    try:
+        out = subprocess.check_output([
+            "zenity", "--forms", "--width=520",
+            "--title=Serveur SMB",
+            "--text=Connexion au partage SMB (depot de la cle publique). Laissez vide pour ignorer.",
+            "--add-entry=Serveur (hote ou IP)",
+            "--add-entry=Partage",
+            "--add-entry=Utilisateur",
+            "--add-password=Mot de passe",
+            "--add-checkbox=Monter automatiquement le partage au demarrage",
+            "--separator=|",
+        ], stderr=subprocess.DEVNULL).decode("utf-8").strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        libcalamares.utils.warn("postinstall: zenity indisponible ou annule, repli sur postinstall.conf.")
+        return fallback
+    parts = out.split("|")
+    while len(parts) < 5:
+        parts.append("")
+    server, share, user, password, automount = parts[:5]
+    if not server.strip():
+        return fallback
+    return {
+        "smb_server": server.strip(),
+        "smb_share": share.strip(),
+        "smb_user": user.strip(),
+        "smb_password": password,
+        "smb_automount": automount.strip().upper() == "TRUE",
+    }
 
 
 def set_static_ip(root, cfg):
@@ -102,21 +147,22 @@ def set_snmp(root, cfg):
     libcalamares.utils.debug("postinstall: collecteur SNMP %s configure." % trap_ip)
 
 
-def set_smb(root, cfg):
-    server = cfg.get("smb_server", "")
-    share = cfg.get("smb_share", "")
-    user = cfg.get("smb_user", "")
-    password = cfg.get("smb_password", "")
-    if not (server and share):
-        libcalamares.utils.warn("postinstall: SMB non configure, etape ignoree.")
-        return
-    write_target(root, "/etc/smbcredentials",
-                 "username=%s\npassword=%s\n" % (user, password), 0o600)
+def set_smb(root, smb):
+    """Monte le partage au boot UNIQUEMENT si la case etait cochee ;
+    dans tous les cas, le point de montage est cree dans la cible."""
+    server = smb["smb_server"]
+    share = smb["smb_share"]
     os.makedirs(os.path.join(root, "mnt/smb"), exist_ok=True)
-    append_target(root, "/etc/fstab",
-                  "//%s/%s /mnt/smb cifs credentials=/etc/smbcredentials,iocharset=utf8,_netdev 0 0"
-                  % (server, share))
-    libcalamares.utils.debug("postinstall: montage SMB //%s/%s au boot." % (server, share))
+    if smb["smb_automount"]:
+        write_target(root, "/etc/smbcredentials",
+                     "username=%s\npassword=%s\n" % (smb["smb_user"], smb["smb_password"]),
+                     0o600)
+        append_target(root, "/etc/fstab",
+                      "//%s/%s /mnt/smb cifs credentials=/etc/smbcredentials,iocharset=utf8,_netdev 0 0"
+                      % (server, share))
+        libcalamares.utils.debug("postinstall: montage auto au boot de //%s/%s." % (server, share))
+    else:
+        libcalamares.utils.debug("postinstall: montage auto du partage SMB desactive (case non cochee).")
 
 
 def gen_ssh_key(root, comment):
@@ -138,24 +184,20 @@ def gen_ssh_key(root, comment):
     return pub if os.path.exists(pub) else None
 
 
-def upload_key_to_smb(cfg, pub):
-    server = cfg.get("smb_server", "")
-    share = cfg.get("smb_share", "")
-    user = cfg.get("smb_user", "")
-    password = cfg.get("smb_password", "")
-    if not (pub and server and share):
+def upload_key_to_smb(smb, pub):
+    if not (pub and smb["smb_server"] and smb["smb_share"]):
         libcalamares.utils.warn("postinstall: upload SMB ignore (clef ou serveur absent).")
         return
     creds = "/root/.smbcreds-postinstall"
     with open(creds, "w", encoding="utf-8") as f:
-        f.write("username=%s\npassword=%s\n" % (user, password))
+        f.write("username=%s\npassword=%s\n" % (smb["smb_user"], smb["smb_password"]))
     os.chmod(creds, 0o600)
     try:
         remote = "id_ed25519-%s.pub" % (libcalamares.globalstorage.value("username") or "root")
-        subprocess.check_call(["smbclient", "//%s/%s" % (server, share), "-A", creds,
-                               "-c", "put %s %s" % (pub, remote)])
+        subprocess.check_call(["smbclient", "//%s/%s" % (smb["smb_server"], smb["smb_share"]),
+                               "-A", creds, "-c", "put %s %s" % (pub, remote)])
         libcalamares.utils.debug("postinstall: clef publique deposee sur //%s/%s (%s)."
-                                  % (server, share, remote))
+                                  % (smb["smb_server"], smb["smb_share"], remote))
     finally:
         os.unlink(creds)
 
@@ -166,11 +208,13 @@ def run():
     if not root:
         raise RuntimeError("postinstall: rootMountPoint absent du GlobalStorage.")
 
+    smb = prompt_smb(cfg)
+
     set_static_ip(root, cfg)
     set_snmp(root, cfg)
-    set_smb(root, cfg)
+    set_smb(root, smb)
 
     pub = gen_ssh_key(root, cfg.get("ssh_key_comment", "kiddux-installe"))
-    upload_key_to_smb(cfg, pub)
+    upload_key_to_smb(smb, pub)
 
     return None

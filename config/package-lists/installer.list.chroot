@@ -20,3 +20,5 @@ snmpd
 cifs-utils
 smbclient
 openssh-client
+# zenity : formulaire de saisie interactif du module postinstall (SMB)
+zenity

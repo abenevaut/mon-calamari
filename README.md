@@ -213,8 +213,12 @@ cle vide desactive l'etape) :
   `StaticLAN.nmconnection` dans la cible
 - **Collecteur SNMP** (`snmp_trap_ip`) : `trap2sink` dans `/etc/snmp/snmpd.conf`
   de la cible, `snmpd` active — les traps (logs) partent vers cette adresse
-- **Serveur SMB** (`smb_server`, `smb_share`, `smb_user`, `smb_password`) :
-  `//serveur/partage` monte au boot via `/etc/fstab` + `/etc/smbcredentials`
+- **Serveur SMB, saisi interactivement** : un formulaire zenity demande
+  serveur, partage, utilisateur, mot de passe, plus une **case a cocher
+  « monter automatiquement le partage au demarrage »**. Rien n'est stocke
+  en clair sur l'ISO ; les cles `smb_*` de la conf ne sont qu'un repli.
+  Si la case est cochee : `//serveur/partage` monte au boot via `/etc/fstab`
+  + `/etc/smbcredentials` (0600) dans la cible.
 - **Clef SSH** (`ssh_key_comment`) : une clef ed25519 est generee dans la cible
   (root, et l'utilisateur cree par le module `users`), puis la clef **publique**
   est deposee sur le partage SMB (`smbclient put`)
