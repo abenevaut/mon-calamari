@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hook live (exécuté au démarrage de l'ISO par live-config) : shell par défaut
+# de l'utilisateur live = zsh (live-config ne propose pas d'option shell).
+set -e
+if id lisa >/dev/null 2>&1; then
+    usermod -s /usr/bin/zsh lisa
+fi
+exit 0

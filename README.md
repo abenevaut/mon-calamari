@@ -1,7 +1,8 @@
 # Kiddux
 
-Système GNU/Linux minimaliste basé sur Debian 13 « trixie » : bureau XFCE,
-Emacs, pilotes NVIDIA, Docker en rootless avec accès GPU, Docker Sandboxes (sbx),
+Système GNU/Linux minimaliste basé sur Debian 13 « trixie », orienté serveur :
+gestionnaire de fenêtres Openbox, Emacs, pilotes NVIDIA, Docker en rootless avec
+accès GPU, Docker Sandboxes (sbx),
 acces distant par mot de passe et pare-feu iptables. Les paquets proviennent du
 miroir Debian de l'université de Pau (`ftp.univ-pau.fr`, voir `config/bootstrap`).
 
@@ -59,8 +60,11 @@ L'ISO produite appartient à root (build rootful) : au besoin,
 l'hôte, tester avec QEMU (`./run-qemu.sh --uefi`). Ne pas lancer `./clean.sh`
 entre le build et le test : `lb clean` supprime les artefacts, **ISO comprise**.
 
-Résultat : `kiddux-amd64.hybrid.iso`. Au démarrage du live, XFCE
-en session automatique (`lisa` sur `kids-pc`), en français.
+Résultat : `kiddux-amd64.hybrid.iso`. Au démarrage du **live**, Openbox
+s'ouvre en session automatique (`lisa` sur `kids-pc`, autologin posé par
+live-config), en français. Sur le **système installé** (focus serveur), il n'y a
+PAS de connexion automatique (voir `users.conf`) : lightdm affiche son écran
+de connexion et Openbox ne démarre qu'après une connexion manuelle.
 
 ## Tester dans QEMU
 
@@ -134,21 +138,27 @@ Options de dépannage de `run-qemu.sh`, combinables avec les autres :
 ./run-qemu.sh --uefi --no-kvm            # émulation pure (lent)
 ```
 
-## Le bureau
+## Openbox
 
-Toute la configuration vit dans `etc/skel/.config/` (via
+Gestionnaire de fenêtres léger (focus serveur), en remplacement d'un bureau
+complet. Toute la configuration vit dans `etc/skel/.config/openbox/` (via
 `config/includes.chroot_after_packages/`), identique sur le live et le système
 installé.
 
-- Panneau du bas semi-transparent, texte blanc forcé (`gtk.css`) : bouton Menu
-  (globe violet), bureaux, fenêtres, notifications et horloge « 7 novembre
-  2026, 22h 29 » épinglées à droite.
-- Dock vertical à gauche : Firefox, Gedit, Dessin, VLC, Thunar.
-- Thème Yaru-magenta (GTK, icônes, bordures), pointeur ComixCursors-Orange,
-  bureau épuré (seule l'icône « Installer Kiddux » sur le live).
+- Session : `openbox` est la seule session X disponible, donc la session par
+  défaut de lightdm. **Live** : autologin de `lisa` dans Openbox (posé par
+  live-config au démarrage). **Système installé** : `doAutologin: false` dans
+  `users.conf` — lightdm affiche son écran de connexion et Openbox ne
+  s'ouvre qu'après une connexion manuelle (aucun lancement automatique au
+  boot d'un PC).
+- Menu (clic droit) : `menu.xml` avec lanceurs utiles — xterm, Thunar,
+  Firefox ESR, « Installer Kiddux » (Calamares), quitter la session.
+- `rc.xml` minimal (focus, placement).
+- Thème GTK Yaru-magenta + pointeur ComixCursors-Orange pour les applications
+  (Thunar, Firefox…).
 - Menus d'amorçage et splash Plymouth : thématiques par défaut de Debian
   (aucun thème ni image personnalisé embarqué).
-- Thunar en vue liste ; correcteur orthographique français actif partout.
+- Correcteur orthographique français actif partout.
 - Démarrage sans clignotement ni écran noir : `GRUB_GFXPAYLOAD_LINUX=keep`
   (installé) et `gfxpayload=keep` conservé dans le `config.cfg` du live — ce
   réglage transmet le framebuffer graphique de GRUB au noyau ; sans lui, GRUB
@@ -158,17 +168,9 @@ installé.
   `etc/initramfs-tools/modules` force le chargement immédiat des pilotes
   d'affichage de VM (`bochs`/`virtio-gpu`/`qxl`/`vmwgfx`) ; sur matériel réel,
   udev charge le bon pilote (i915/amdgpu…) dès l'initramfs.
-- Icône « Installer Kiddux » : posée dans `~/Bureau` par
-  `usr/bin/add-calamares-desktop-icon`, qui **remplace** le script de
-  `calamares-settings-debian`. L'original déclarait le lanceur « de confiance »
-  avec le chemin codé en dur `~/Desktop/` alors que le fichier est dans
-  `~/Bureau/` : XFCE affichait au clic l'alerte « lanceur dans un emplacement non
-  sécurisé ». Le lanceur doit être exécutable **et** porter les métadonnées GIO
-  `metadata::trusted` et `metadata::xfce-exe-checksum` (nécessite `gvfs`).
-
-Config XFCE : `xfce4-panel.xml` (panneaux, lanceurs dans `panel/launcher-<id>/`),
-`xsettings.xml` (thème), `xfwm4.xml` (bordures, compositeur), `xfce4-desktop.xml`
-(bureau).
+- Lanceur « Installer Kiddux » : également proposé dans le menu Openbox
+  (`calamares-install-debian`) ; `usr/bin/add-calamares-desktop-icon` continue
+  de poser le `.desktop` dans `~/Bureau` (sans effet visuel sous Openbox).
 
 ## Firefox
 
@@ -191,7 +193,7 @@ la compilation DKMS du module noyau (`nvidia.list.chroot`).
   `~/.config/systemd/user/docker.service` (livrée par `/etc/skel`), activée au
   boot grâce à `/var/lib/systemd/linger/lisa` et aux plages `/etc/subuid` /
   `/etc/subgid` (hook 0610). Le client pointe dessus via
-  `DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock` (exporté dans `~/.bashrc`).
+  `DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock` (exporté dans `~/.zshrc`).
 - GPU dans les conteneurs : runtime `nvidia` en `default-runtime` dans
   `/etc/docker/daemon.json` et `~/.config/docker/daemon.json` grâce à
   `nvidia-container-toolkit` : `docker run --gpus all ...` fonctionne tel quel.
@@ -240,7 +242,7 @@ binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
 | `config/hooks/normal/0620-docker-sandbox.hook.chroot` | Installe la CLI `sbx` (dernière release GitHub docker/sbx-releases) |
 | `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : délai de 3 s |
 | `config/hooks/normal/0540-slim.hook.chroot` | Allège l'image (agent polkit léger, thèmes/curseurs et traductions superflus) |
-| `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, skel XFCE |
+| `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, skel Openbox |
 | `config/hooks/normal/0560-grub-quiet-boot.hook.chroot` | Supprime le flash « Loading Linux… » du GRUB installé |
 | `config/includes.chroot_after_packages/etc/initramfs-tools/modules` | KMS précoce : démarrage net, sans changement de résolution |
 | `config/hooks/normal/0525-grub-live-video.binary` | GRUB du live : gfxmode haute résolution, `gfxpayload=keep` conservé |
@@ -251,9 +253,10 @@ binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
 | Paramètre | Valeur |
 |-----------|--------|
 | Langue / clavier | `fr_FR.UTF-8` / `fr` (AZERTY) |
+| Shell utilisateur | `zsh` (`/usr/bin/zsh` ; live : hook `config/hooks/live/9000-user-shell-zsh.hook`, installé : `users.conf` + `/etc/default/useradd`) |
 | Fuseau | `Europe/Paris` |
 | Utilisateur / machine | `lisa` / `kids-pc` |
 
 Définis dans `auto/config`. Installation sur disque via Calamares (icône
-« Installer Kiddux » sur le bureau du live) ; le système installé hérite du
+« Installer Kiddux », proposé dans le menu Openbox du live) ; le système installé hérite du
 français, du clavier AZERTY et du splash Plymouth.

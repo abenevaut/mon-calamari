@@ -1,4 +1,6 @@
 emacs
+# Shell utilisateur par défaut (bash reste installé, essentiel Debian).
+zsh
 gedit
 firefox-esr
 vlc

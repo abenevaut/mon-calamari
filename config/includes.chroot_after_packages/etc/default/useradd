@@ -1,0 +1,2 @@
+# Shell par défaut des nouveaux comptes (zsh).
+SHELL=/usr/bin/zsh
