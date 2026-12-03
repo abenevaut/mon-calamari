@@ -199,6 +199,33 @@ binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
 `DockerSandboxes-linux-amd64-*.deb`, vérification SHA256) et installe `sbx` dans
 `/usr/local/bin`.
 
+## Durcissement (inspire de cloud-gouv/securix / referentiel ANSSI BP-028)
+
+La configuration s'inspire du depot [cloud-gouv/securix](https://github.com/cloud-gouv/securix),
+qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
+
+- **Sysctl noyau/reseau** (`etc/sysctl.d/98-hardening.conf`) : kptr_restrict,
+  dmesg_restrict, Yama ptrace_scope=2, BPF non privilegie desactive, JIT durci,
+  rp_filter, redirects ICMP desactives, syncookies, protected_hardlinks/symlinks.
+- **Ligne de commande noyau** (ANSSI R8, dans `auto/config` et `config/binary`) :
+  `pti=on slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1`.
+- **Acces distant durci** (`etc/ssh/sshd_config.d/20-hardening.conf`) : le mode
+  mot de passe reste actif, mais avec `MaxAuthTries 3`, `LoginGraceTime 30`,
+  `PermitRootLogin no`, pas de forwarding X11/agent/TCP, `ClientAliveInterval
+  300`, banner `/etc/issue.net` ; limitation de debit dans les regles iptables
+  (3 nouvelles connexions tcp/22/minute max).
+- **Mots de passe** : `libpam-pwquality` + `etc/security/pwquality.conf`
+  (minlen 12, 3 classes, dictionnaire refuse).
+- **Audit** : `auditd` + regles de base (`etc/audit/rules.d/99-hardening.rules`) :
+  fichiers d'identites, sudoers, changement d'heure, chargement de modules,
+  connexions.
+- **Journal persistant** : `etc/systemd/journald.conf.d/99-persistent.conf`.
+- **Services masques** (hook 0630) : bluetooth, avahi, cups, ctrl-alt-del ;
+  `apparmor` active ; `unattended-upgrades` pour les mises a jour de securite.
+- **Divers** : `umask 027` (`etc/profile.d/99-umask.sh`), pas de core dumps et
+  maxlogins bornes (`etc/security/limits.d/99-hardening.conf`), cron restreint
+  a root/lisa (`etc/cron.allow`), bannières legales `/etc/issue{,.net}`.
+
 ## Pare-feu et ssh
 
 - `iptables` + `iptables-persistent` : règles dans `/etc/iptables/rules.v4` et

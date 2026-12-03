@@ -1,0 +1,27 @@
+# Regles d'audit de base (inspire ANSSI : surveillance des fichiers sensibles
+# et des evenements de securite). Chargees par auditd (rules.d + augenrules).
+
+# --- Fichiers d'identites et de droits ---
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k scope
+-w /etc/sudoers.d/ -p wa -k scope
+
+# --- Changement d'heure (detection d'attaques par decalage temporel) ---
+-a always,exit -F arch=b64 -S clock_settime -k time-change
+-a always,exit -F arch=b32 -S clock_settime -k time-change
+-w /etc/localtime -p wa -k time-change
+
+# --- Chargement de modules noyau ---
+-w /sbin/modprobe -p x -k modules
+-a always,exit -F arch=b64 -S init_module -S delete_module -k modules
+
+# --- Connexions et authentifications ---
+-w /var/log/faillog -p wa -k logins
+-w /var/log/lastlog -p wa -k logins
+-w /var/log/tallylog -p wa -k logins
+
+# --- Tentatives d'acces au noyau ---
+-a always,exit -F arch=b64 -S mount -S umount2 -k mount

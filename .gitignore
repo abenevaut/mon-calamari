@@ -42,6 +42,7 @@ config/hooks/normal/*
 !config/hooks/normal/0600-services.hook.chroot
 !config/hooks/normal/0610-docker-rootless.hook.chroot
 !config/hooks/normal/0620-docker-sandbox.hook.chroot
+!config/hooks/normal/0630-hardening.hook.chroot
 !config/hooks/normal/1030-locale-fr.hook.chroot
 !config/hooks/live/9000-user-shell-zsh.hook
 

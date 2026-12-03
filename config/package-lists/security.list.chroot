@@ -1,5 +1,12 @@
-# SSH (mode mot de passe, voir etc/ssh/sshd_config.d/) + pare-feu iptables
-# (règles dans etc/iptables/, chargées au démarrage).
+# Acces distant (mode mot de passe, voir etc/ssh/sshd_config.d/) + pare-feu
+# iptables (regles dans etc/iptables/, chargees au demarrage).
 openssh-server
 iptables
 iptables-persistent
+# Durcissement (inspire ANSSI BP-028 / securix) :
+# - auditd : audit noyau + regles de base (etc/audit/rules.d/)
+# - libpam-pwquality : politique de mots de passe (etc/security/pwquality.conf)
+# - unattended-upgrades : mises a jour de securite automatiques
+auditd
+libpam-pwquality
+unattended-upgrades

@@ -10,7 +10,7 @@ LB_BINARY_FILESYSTEM="fat32"
 LB_APT_INDICES="true"
 
 # Set boot parameters
-LB_BOOTAPPEND_LIVE="boot=live components quiet splash live-config.username=lisa live-config.user-fullname=Lisa live-config.hostname=kids-pc live-config.locales=fr_FR.UTF-8 live-config.keyboard-layouts=fr live-config.timezone=Europe/Paris"
+LB_BOOTAPPEND_LIVE="boot=live components quiet splash live-config.username=lisa live-config.user-fullname=Lisa live-config.hostname=kids-pc live-config.locales=fr_FR.UTF-8 live-config.keyboard-layouts=fr live-config.timezone=Europe/Paris pti=on slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1"
 
 # Set boot parameters
 LB_BOOTAPPEND_INSTALL="locale=fr_FR.UTF-8 keymap=fr"

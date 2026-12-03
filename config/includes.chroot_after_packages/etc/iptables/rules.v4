@@ -6,6 +6,9 @@
 :OUTPUT ACCEPT [0:0]
 -A INPUT -i lo -j ACCEPT
 -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+# Limitation de debit : 3 nouvelles connexions tcp/22 par minute max
+-A INPUT -p tcp -m tcp --dport 22 -m conntrack --ctstate NEW -m recent --name PORT22 --set
+-A INPUT -p tcp -m tcp --dport 22 -m conntrack --ctstate NEW -m recent --name PORT22 --update --seconds 60 --hitcount 4 -j DROP
 -A INPUT -p tcp -m tcp --dport 22 -j ACCEPT
 -A INPUT -p icmp -j ACCEPT
 -A INPUT -p udp -m udp --sport 67 --dport 68 -j ACCEPT

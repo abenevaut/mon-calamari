@@ -1,0 +1,30 @@
+#!/bin/sh
+# =============================================================================
+# 0630-hardening — durcissement de l'image (chroot, apres paquets).
+# Inspire du depot cloud-gouv/securix, qui applique le referentiel ANSSI
+# BP-028 « Recommandations de securite relatives a un systeme GNU/Linux ».
+#
+# - auditd + regles de base (etc/audit/rules.d/99-hardening.rules)
+# - unattended-upgrades : mises a jour de securite automatiques
+# - apparmor : profils de confinement
+# - journald persistant (/var/log/journal) sur le systeme installe
+# - services inutiles masques (bluetooth, avahi, cups, ctrl-alt-del)
+# - cron restreint via /etc/cron.allow (root et lisa seulement)
+# =============================================================================
+set -e
+
+systemctl enable auditd.service
+systemctl enable unattended-upgrades.service
+systemctl enable apparmor.service
+
+mkdir -p /var/log/journal
+
+chmod 0600 /etc/cron.allow
+chown root:root /etc/cron.allow
+
+# Services inutiles sur un serveur : masques s'ils existent.
+for svc in bluetooth.service avahi-daemon.service avahi-daemon.socket \
+           cups.service cups-browsed.service cups.socket \
+           ctrl-alt-del.target; do
+    systemctl mask "$svc" 2>/dev/null || true
+done
