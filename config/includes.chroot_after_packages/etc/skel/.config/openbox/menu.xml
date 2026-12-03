@@ -5,12 +5,6 @@
     <item label="Terminal (xterm)">
       <action name="Execute"><command>xterm</command></action>
     </item>
-    <item label="Gestionnaire de fichiers (Thunar)">
-      <action name="Execute"><command>thunar</command></action>
-    </item>
-    <item label="Firefox">
-      <action name="Execute"><command>firefox-esr</command></action>
-    </item>
     <item label="Installer Kiddux">
       <action name="Execute"><command>calamares-install-debian</command></action>
     </item>

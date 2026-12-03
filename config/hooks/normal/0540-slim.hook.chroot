@@ -14,9 +14,9 @@
 #      exige OpenGL ES 3.1 et refuse de démarrer sans (fréquent en VM) → terminal
 #      inutilisable. Remplacé par xterm (installé explicitement) ; après la
 #      purge, update-alternatives bascule seul sur xterm.
-#    - ukui-polkit : apt l'avait choisi pour fournir « polkit-1-auth-agent »
-#      (réclamé par Thunar et network-manager), mais il tire tout OpenCV +
-#      GDAL + PROJ + Qt-polkit (~100 Mio). Remplacé par lxpolkit (léger).
+#    - ukui-polkit : apt peut le choisir pour fournir « polkit-1-auth-agent »,
+#      mais il tire tout OpenCV + GDAL + PROJ + Qt-polkit (~100 Mio) ; aucun
+#      agent graphique n'est nécessaire sur un serveur.
 #    - yelp : navigateur d'aide GNOME, superflu pour des enfants et seul (avec
 #      atril, retiré de la liste) à tirer WebKitGTK (~130 Mio) ; qpdfview
 #      (Qt, déjà présent via VLC) le remplace pour les PDF.
@@ -33,9 +33,8 @@ set -e
 # --- 1. Dépendances parasites et applications superflues ---------------------
 apt-get -y purge pocketsphinx-en-us mesa-vulkan-drivers zutty
 
-# lxpolkit remplace ukui-polkit ; qpdfview remplace atril (donc yelp, dernier
-# utilisateur de WebKitGTK, devient superflu). On purge, puis autoremove nettoie
-# les orphelins (OpenCV, GDAL, PROJ, WebKitGTK…).
+# On purge ukui-polkit (s'il est tiré), puis autoremove nettoie les orphelins
+# (OpenCV, GDAL, PROJ…) ; yelp, dernier utilisateur de WebKitGTK, devient superflu.
 for pkg in ukui-polkit yelp; do
     if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q '^install'; then
         apt-get -y purge "$pkg"
@@ -67,13 +66,8 @@ if [ -d /usr/share/qt5/translations ]; then
 fi
 
 # --- 3. Thèmes et curseurs non utilisés --------------------------------------
-# Pointeur : seul ComixCursors-Orange est appliqué (voir xsettings.xml).
-rm -rf /usr/share/icons/Yaru/cursors
-find /usr/share/icons -maxdepth 1 -type d -name 'ComixCursors-*' \
-    ! -name 'ComixCursors-Orange' -exec rm -rf {} +
-
-# Thème GTK/icônes : seul Yaru-magenta (+ variante sombre) est appliqué ; on
-# conserve la base « Yaru » (parent d'héritage des variantes).
+# Thème GTK/icônes : seul Yaru-magenta (+ variante sombre, pour le greeter
+# lightdm) est conservé ; on garde la base « Yaru » (parent d'héritage).
 find /usr/share/themes -maxdepth 1 -type d -name 'Yaru-*' \
     ! -name 'Yaru-magenta' ! -name 'Yaru-magenta-dark' -exec rm -rf {} +
 find /usr/share/icons -maxdepth 1 -type d -name 'Yaru-*' \

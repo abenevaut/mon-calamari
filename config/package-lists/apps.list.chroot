@@ -1,12 +1,6 @@
-emacs
+# Applications console uniquement (focus serveur : aucun logiciel GUI,
+# hormis openbox dans desktop.list.chroot).
+# emacs en variante nox (pas de variante graphique emacs-gtk).
+emacs-nox
 # Shell utilisateur par défaut (bash reste installé, essentiel Debian).
 zsh
-gedit
-firefox-esr
-vlc
-drawing
-galculator
-thunar
-qpdfview
-libreoffice-writer
-libreoffice-impress

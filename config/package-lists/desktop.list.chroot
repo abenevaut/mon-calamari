@@ -15,14 +15,10 @@ lightdm-gtk-greeter
 # WiFi WPA/WPA2 : network-manager ne « recommande » wpasupplicant que ; explicité
 # pour garantir la connexion au wifi domestique sur le matériel réel.
 wpasupplicant
-lxpolkit
-pipewire-audio
-wireplumber
-pavucontrol
 x11-xserver-utils
+# Thème GTK pour le greeter lightdm (seule interface graphique restante).
 yaru-theme-gtk
 yaru-theme-icon
-comixcursors-righthanded
 firmware-linux-free
 firmware-amd-graphics
 firmware-intel-graphics

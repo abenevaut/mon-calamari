@@ -11,8 +11,8 @@ Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/lat
 
 ![Bureau par défaut](screenshots/default_desktop.png)
 
-Applications : Firefox ESR, LibreOffice (texte, présentation), Emacs, Gedit,
-Thunar, VLC, Drawing, Galculator, qpdfview.
+Applications : aucune application graphique (focus serveur), hormis le
+gestionnaire de fenêtres Openbox. En console : Emacs (emacs-nox) et zsh.
 
 ## Compatibilité
 
@@ -151,11 +151,11 @@ installé.
   `users.conf` — lightdm affiche son écran de connexion et Openbox ne
   s'ouvre qu'après une connexion manuelle (aucun lancement automatique au
   boot d'un PC).
-- Menu (clic droit) : `menu.xml` avec lanceurs utiles — xterm, Thunar,
-  Firefox ESR, « Installer Kiddux » (Calamares), quitter la session.
+- Menu (clic droit) : `menu.xml` minimal — xterm, « Installer Kiddux »
+  (Calamares), quitter la session.
 - `rc.xml` minimal (focus, placement).
-- Thème GTK Yaru-magenta + pointeur ComixCursors-Orange pour les applications
-  (Thunar, Firefox…).
+- Thème GTK Yaru-magenta pour le greeter lightdm (seule interface graphique
+  restante avec Openbox).
 - Menus d'amorçage et splash Plymouth : thématiques par défaut de Debian
   (aucun thème ni image personnalisé embarqué).
 - Correcteur orthographique français actif partout.
@@ -171,13 +171,6 @@ installé.
 - Lanceur « Installer Kiddux » : également proposé dans le menu Openbox
   (`calamares-install-debian`) ; `usr/bin/add-calamares-desktop-icon` continue
   de poser le `.desktop` dans `~/Bureau` (sans effet visuel sous Openbox).
-
-## Firefox
-
-![Page Firefox par défaut](screenshots/default_firefox_start_page.png)
-
-Firefox ESR en français, sans verrouillage particulier : les surcharges
-`policies.json`, `kids.cfg`, `distribution.ini` et AutoConfig ont été retirées.
 
 ## NVIDIA
 
