@@ -1,7 +1,7 @@
 #!/bin/sh
 
 # =============================================================================
-# debian-minimal-kids — allègement de l'image (hook chroot, après paquets).
+# Allègement de l'image (hook chroot, après paquets).
 #
 # Objectif : réduire l'ISO en ne retirant que du superflu (aucun matériel non
 # pris en charge ; les rares applications retirées sont remplacées à l'identique

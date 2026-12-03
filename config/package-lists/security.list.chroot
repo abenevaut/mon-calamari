@@ -1,0 +1,5 @@
+# SSH (mode mot de passe, voir etc/ssh/sshd_config.d/) + pare-feu iptables
+# (règles dans etc/iptables/, chargées au démarrage).
+openssh-server
+iptables
+iptables-persistent

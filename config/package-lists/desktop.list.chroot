@@ -8,9 +8,6 @@ xdg-user-dirs
 lightdm
 lightdm-gtk-greeter
 network-manager-gnome
-# Résolveur DNS local (plugin dnsmasq de NetworkManager) : force SafeSearch et le
-# « Mode restreint » YouTube par réécriture CNAME (voir dnsmasq.d/00-safe-search).
-dnsmasq-base
 # WiFi WPA/WPA2 : network-manager ne « recommande » wpasupplicant que ; explicité
 # pour garantir la connexion au wifi domestique sur le matériel réel.
 wpasupplicant
@@ -36,7 +33,6 @@ firmware-misc-nonfree
 firmware-intel-sound
 firmware-sof-signed
 bluez-firmware
-dconf-cli
 zram-tools
 earlyoom
 plymouth

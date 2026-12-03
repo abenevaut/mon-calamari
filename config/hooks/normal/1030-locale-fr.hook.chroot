@@ -1,5 +1,5 @@
 #!/bin/sh
-# 1030-kids-locale-fr — locale par défaut du système = français.
+# 1030-locale-fr — locale par défaut du système = français.
 #
 # Le hook par défaut de live-build 1020-create-locales-files fige
 # « LANG=C.UTF-8 » dans /etc/default/locale. Sur le LIVE, live-config le

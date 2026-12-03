@@ -1,0 +1,7 @@
+# Pilotes NVIDIA propriétaires (branche stable la plus récente empaquetée
+# dans trixie, section non-free) + outils de compilation du module DKMS.
+linux-headers-amd64
+gcc
+make
+nvidia-driver
+nvidia-smi

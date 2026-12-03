@@ -1,7 +1,9 @@
 # Kiddux
 
-Système GNU/Linux minimaliste basé sur Debian 13 « trixie », pensé pour les
-enfants : simplicité, autonomie et initiation à l'informatique.
+Système GNU/Linux minimaliste basé sur Debian 13 « trixie » : bureau XFCE,
+Emacs, pilotes NVIDIA, Docker en rootless avec accès GPU, Docker Sandboxes (sbx),
+acces distant par mot de passe et pare-feu iptables. Les paquets proviennent du
+miroir Debian de l'université de Pau (`ftp.univ-pau.fr`, voir `config/bootstrap`).
 
 Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/latest)
 (ISO ~1,46 Gio, vérifiable avec `SHA256SUMS.txt`)
@@ -12,9 +14,8 @@ Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/lat
 
 ![Bureau par défaut](screenshots/default_desktop.png)
 
-Applications : Firefox ESR, LibreOffice (texte, présentation), Gedit, Thunar,
-VLC, Drawing, Galculator, qpdfview.
-Jeux : Extreme Tux Racer, Luanti, Atomix, 2048, Swell Foop.
+Applications : Firefox ESR, LibreOffice (texte, présentation), Emacs, Gedit,
+Thunar, VLC, Drawing, Galculator, qpdfview.
 
 ## Compatibilité
 
@@ -149,8 +150,6 @@ installé.
 - Dock vertical à gauche : Firefox, Gedit, Dessin, VLC, Thunar.
 - Thème Yaru-magenta (GTK, icônes, bordures), pointeur ComixCursors-Orange,
   bureau épuré (seule l'icône « Installer Kiddux » sur le live).
-- Fond d'écran « chat endormi à la bougie » en mode zoom : remplit l'écran à
-  toute résolution, sans déformation.
 - Menus d'amorçage « kids » (UEFI **et** BIOS) : même marque que le splash (logo
   sur tuile magenta + « debian 13 ») sur fond aubergine, entrées magenta, en
   remplacement des menus standard de Debian (GRUB cyan/bleu en UEFI, isolinux
@@ -199,46 +198,53 @@ installé.
 
 Config XFCE : `xfce4-panel.xml` (panneaux, lanceurs dans `panel/launcher-<id>/`),
 `xsettings.xml` (thème), `xfwm4.xml` (bordures, compositeur), `xfce4-desktop.xml`
-(bureau). Le fond est posé par `kids-set-wallpaper` (autostart), xfdesktop 4.20
-le rangeant sous une clé liée au connecteur du moniteur.
+(bureau).
 
 ## Firefox
 
 ![Page Firefox par défaut](screenshots/default_firefox_start_page.png)
 
-Configuré par `policies.json` (politiques) et `distribution.ini` (marque-pages).
+Firefox ESR en français, sans verrouillage particulier : les surcharges
+`policies.json`, `kids.cfg`, `distribution.ini` et AutoConfig ont été retirées.
 
-- Marque-pages sur la barre personnelle : dossiers Vidéos (YouTube Kids, Disney+) et
-  École (Khan Academy, Lumni, Scratch, 1jour1actu), Wikipédia en direct. Page
-  d'accueil : Lumni.
-- Moteur : Qwant Junior (verrouillé). Assistant IA : Le Chat Mistral.
-- Thème Alpenglow appliqué au 1er lancement (AutoConfig `kids.cfg`).
-- Allégé : télémétrie, études, comptes, mises à jour et navigation privée
-  désactivés ; pas de page de bienvenue.
+## NVIDIA
 
-## Contrôle parental
+Pilotes propriétaires `nvidia-driver` (branche stable la plus récente de trixie,
+section non-free) + `nvidia-smi`, avec `linux-headers-amd64`, `gcc` et `make` pour
+la compilation DKMS du module noyau (`nvidia.list.chroot`).
 
-1. DNS familial : un dnsmasq local force SafeSearch et le « Mode restreint »
-   YouTube (commentaires et chat en direct masqués), puis transfère à OpenDNS
-   FamilyShield (`99-kids-dns.conf`, `00-safe-search.conf`) ; DNS du DHCP
-   ignorés, pas de contournement.
-2. Firefox verrouillé : réseaux sociaux et sites de chat avec inconnus bloqués
-   (`WebsiteFilter`), ajout d'extensions interdit, DoH et `about:config`
-   désactivés, navigation privée coupée (historique consultable).
-3. Couvre-feu : veille répétée de 21h30 à 7h00 (`kids-bedtime.*`, hook 0510).
-   Réveiller la machine pendant cette plage la rendort dans la minute, la
-   rendant inutilisable ; l'écran se verrouille à chaque réveil.
-4. Comptes (système installé) : l'enfant a un compte sans droits
-   d'administration (hors du groupe `sudo`) ; un mot de passe root distinct,
-   choisi par le parent à l'installation, sert à administrer. L'enfant ne peut
-   donc pas lever les protections ci-dessus. Le live n'est pas concerné.
+## Docker (rootless) avec GPU NVIDIA
 
-Régler la plage : lignes `OnCalendar` du timer, puis `systemctl daemon-reload &&
-systemctl restart kids-bedtime.timer`. Désactiver : `systemctl disable --now
-kids-bedtime.timer`. Sur le système installé, lancer ces commandes en root
-(`su -`, mot de passe du parent) ; sur le live, les préfixer de `sudo`. Le
-couvre-feu est aussi actif sur le live : pour tester le soir, désactive-le
-d'abord.
+- Paquets : `docker.io`, `rootlesskit`, `nvidia-container-toolkit`, `uidmap`,
+  `dbus-user-session`, `slirp4netns`, `pasta`, `apparmor` (`docker.list.chroot`).
+- Le daemon tourne en **rootless** pour l'utilisateur `lisa` : unité
+  `~/.config/systemd/user/docker.service` (livrée par `/etc/skel`), activée au
+  boot grâce à `/var/lib/systemd/linger/lisa` et aux plages `/etc/subuid` /
+  `/etc/subgid` (hook 0610). Le client pointe dessus via
+  `DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock` (exporté dans `~/.bashrc`).
+- GPU dans les conteneurs : runtime `nvidia` en `default-runtime` dans
+  `/etc/docker/daemon.json` et `~/.config/docker/daemon.json` grâce à
+  `nvidia-container-toolkit` : `docker run --gpus all ...` fonctionne tel quel.
+
+## Docker Sandboxes (sbx)
+
+La CLI officielle **Docker Sandboxes** (`sbx`) est installée dans l'image au
+build (hook 0620). `sudo docker-sandbox-update` retélécharge le **dernier
+binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
+`DockerSandboxes-linux-amd64-*.deb`, vérification SHA256) et installe `sbx` dans
+`/usr/local/bin`.
+
+## Pare-feu et ssh
+
+- `iptables` + `iptables-persistent` : règles dans `/etc/iptables/rules.v4` et
+  `rules.v6`, chargées au démarrage par `netfilter-persistent.service` (hook 0600).
+  Entrée fermée par défaut (DROP) sauf loopback, connexions établies, **ssh
+  (tcp/22)**, ICMP(v6) et DHCP.
+- `openssh-server` avec **authentification par mot de passe**
+  (`etc/ssh/sshd_config.d/10-password-auth.conf` : `PasswordAuthentication yes`,
+  `PermitRootLogin no`), service `ssh.service` activé au boot. Sur le live, le
+  compte `lisa` n'a pas de mot de passe : `sudo passwd lisa` pour pouvoir se
+  connecter en ssh.
 
 ## Optimisations
 
@@ -256,16 +262,18 @@ d'abord.
 | Chemin | Rôle |
 |--------|------|
 | `auto/config` | Options `lb config` figées |
-| `config/package-lists/*.list.chroot` | Paquets : live, locale FR, bureau, applications, jeux, installateur Calamares |
+| `config/package-lists/*.list.chroot` | Paquets : live, locale FR, bureau, applications, NVIDIA, Docker, sécurité (ssh/iptables), installateur Calamares |
 | `config/includes.chroot_after_packages/etc/calamares/` | Branding Kiddux et réglages de l'installateur Calamares |
-| `config/hooks/normal/0510-kids-performance.hook.chroot` | zram, earlyoom, couvre-feu ; services inutiles masqués |
+| `config/hooks/normal/0510-performance.hook.chroot` | zram, earlyoom ; services inutiles masqués |
+| `config/hooks/normal/0600-services.hook.chroot` | Active ssh + netfilter-persistent ; liens des scripts rootless de docker.io |
+| `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `lisa` (Docker rootless) |
+| `config/hooks/normal/0620-docker-sandbox.hook.chroot` | Installe la CLI `sbx` (dernière release GitHub docker/sbx-releases) |
 | `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : 3 s (pilote le compte à rebours du thème) |
 | `config/bootloaders/grub-pc/` | Thème graphique du menu GRUB UEFI (`splash.png` + `live-theme/theme.txt`), aux couleurs Kiddux |
 | `config/bootloaders/syslinux_common/` | Thème du menu isolinux BIOS (`splash.png` 640x480 + `stdmenu.cfg`), aux couleurs Kiddux |
-| `config/hooks/normal/0530-dconf-defaults.hook.chroot` | Compile les défauts dconf |
-| `config/hooks/normal/0540-kids-slim.hook.chroot` | Allège l'image (agent polkit léger, thèmes/curseurs et traductions superflus) |
+| `config/hooks/normal/0540-slim.hook.chroot` | Allège l'image (agent polkit léger, thèmes/curseurs et traductions superflus) |
 | `config/hooks/normal/0550-plymouth-theme.hook.chroot` | Embarque le thème Plymouth dans l'initramfs |
-| `config/includes.chroot_after_packages/` | DNS, politiques/marque-pages/thème Firefox, Plymouth, dconf, skel XFCE, fond d'écran |
+| `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, Plymouth, skel XFCE |
 | `config/includes.chroot_after_packages/usr/share/grub/themes/kiddux/` | Thème GRUB du système installé (le live utilise `config/bootloaders/`) |
 | `config/hooks/normal/0560-grub-quiet-boot.hook.chroot` | Supprime le flash « Loading Linux… » du GRUB installé |
 | `config/includes.chroot_after_packages/etc/initramfs-tools/modules` | KMS précoce : démarrage net, sans changement de résolution |

@@ -1,0 +1,46 @@
+#!/bin/sh
+# =============================================================================
+# docker-sandbox-update — installe ou met à jour la CLI Docker Sandboxes
+# (binaire « sbx ») depuis la DERNIÈRE release GitHub de
+# docker/sbx-releases (artefact Linux amd64, avec vérification SHA256).
+#
+# Utilisation : sudo docker-sandbox-update
+# =============================================================================
+set -eu
+
+REPO="docker/sbx-releases"
+API="https://api.github.com/repos/${REPO}/releases/latest"
+PREFIX="/usr/local"
+DL="wget"
+
+json=$("$DL" -qO- "$API") || { echo "Échec de l'appel à l'API GitHub" >&2; exit 1; }
+
+tag=$(printf '%s\n' "$json" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+[ -n "$tag" ] || { echo "tag_name introuvable dans la réponse" >&2; exit 1; }
+
+# Artefact Linux amd64 (Ubuntu 24.04 en priorité, sinon n'importe quel build amd64)
+asset=$(printf '%s\n' "$json" | grep -o '"browser_download_url":[[:space:]]*"[^"]*DockerSandboxes-linux-amd64-ubuntu2404\.deb"' | head -n 1 | sed 's/.*:[[:space:]]*"//; s/"$//')
+[ -n "$asset" ] || asset=$(printf '%s\n' "$json" | grep -o '"browser_download_url":[[:space:]]*"[^"]*DockerSandboxes-linux-amd64-[^"]*\.deb"' | head -n 1 | sed 's/.*:[[:space:]]*"//; s/"$//')
+[ -n "$asset" ] || { echo "Aucun .deb linux-amd64 dans la release $tag" >&2; exit 1; }
+
+name=$(basename "$asset")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+echo "Téléchargement de $name (release $tag)..."
+"$DL" -qO "$tmp/$name" "$asset"
+
+# Vérification SHA256 si le fichier .sha256 est publié avec la release
+if "$DL" -qO "$tmp/$name.sha256" "$asset.sha256" 2>/dev/null; then
+    (cd "$tmp" && sha256sum -c "$name.sha256") || { echo "Somme SHA256 invalide" >&2; exit 1; }
+else
+    echo "Aucun fichier .sha256 publié : vérification ignorée." >&2
+fi
+
+# Extraction du binaire sbx (évite les problèmes de dépendances du .deb)
+dpkg-deb -x "$tmp/$name" "$tmp/root"
+bin=$(find "$tmp/root" -type f -name sbx -path '*/bin/*' | head -n 1)
+[ -n "$bin" ] || bin=$(find "$tmp/root" -type f -name sbx | head -n 1)
+[ -n "$bin" ] || { echo "Binaire sbx introuvable dans le paquet" >&2; exit 1; }
+install -m 0755 "$bin" "$PREFIX/bin/sbx"
+echo "sbx $tag installé dans $PREFIX/bin/sbx"
