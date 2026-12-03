@@ -1,0 +1,21 @@
+#!/bin/sh
+# =============================================================================
+# 0610-docker-rootless — prépare le mode rootless de Docker pour l'utilisateur
+# « lisa » (créé par live-config sur le live ; copié depuis /etc/skel sinon).
+#
+# - /var/lib/systemd/linger/lisa : équivalent à « loginctl enable-linger lisa »,
+#   mais posé directement dans l'image (l'utilisateur n'existe pas encore dans le
+#   chroot) : le gestionnaire systemd de lisa démarre dès le boot, donc le
+#   service utilisateur docker.service (livré par /etc/skel) démarre tout seul.
+# - /etc/subuid et /etc/subgid : plage d'UID/GID subordonnés requise par
+#   RootlessKit (newuidmap). Sur le système installé, useradd l'alloue déjà ;
+#   sur le live, live-config ne le fait pas, d'où ces lignes explicites.
+# =============================================================================
+set -e
+
+mkdir -p /var/lib/systemd/linger
+touch /var/lib/systemd/linger/lisa
+
+touch /etc/subuid /etc/subgid
+grep -q '^lisa:' /etc/subuid || echo 'lisa:100000:65536' >> /etc/subuid
+grep -q '^lisa:' /etc/subgid || echo 'lisa:100000:65536' >> /etc/subgid

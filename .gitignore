@@ -34,14 +34,16 @@ config/hooks/live/*
 config/hooks/normal/*
 
 # Nos hooks personnalisés (à versionner)
-!config/hooks/normal/0510-kids-performance.hook.chroot
+!config/hooks/normal/0510-performance.hook.chroot
 !config/hooks/normal/0520-grub-timeout.binary
 !config/hooks/normal/0525-grub-live-video.binary
-!config/hooks/normal/0530-dconf-defaults.hook.chroot
-!config/hooks/normal/0540-kids-slim.hook.chroot
-!config/hooks/normal/0550-plymouth-theme.hook.chroot
+!config/hooks/normal/0540-slim.hook.chroot
 !config/hooks/normal/0560-grub-quiet-boot.hook.chroot
-!config/hooks/normal/1030-kids-locale-fr.hook.chroot
+!config/hooks/normal/0600-services.hook.chroot
+!config/hooks/normal/0610-docker-rootless.hook.chroot
+!config/hooks/normal/0620-docker-sandbox.hook.chroot
+!config/hooks/normal/1030-locale-fr.hook.chroot
+!config/hooks/live/9000-user-shell-zsh.hook
 
 # Downloaded packages and generated filesystem
 cache/

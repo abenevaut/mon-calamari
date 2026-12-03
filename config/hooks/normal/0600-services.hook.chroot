@@ -1,0 +1,23 @@
+#!/bin/sh
+# =============================================================================
+# 0600-services — active les services réseau de l'image (chroot, après paquets).
+#
+# - ssh.service : serveur SSH (authentification par mot de passe, voir
+#   etc/ssh/sshd_config.d/10-password-auth.conf)
+# - netfilter-persistent.service : charge les règles iptables
+#   (etc/iptables/rules.v4 et rules.v6) à chaque démarrage
+# - Liens des scripts rootless de docker.io : sur Debian, ils vivent dans
+#   /usr/share/docker.io/contrib/ ; on les rend disponibles dans /usr/bin
+#   (chemin attendu par l'unité systemd utilisateur docker.service).
+# =============================================================================
+set -e
+
+systemctl enable ssh.service
+systemctl enable netfilter-persistent.service
+
+if [ -d /usr/share/docker.io/contrib ]; then
+    for f in /usr/share/docker.io/contrib/dockerd-rootless*.sh; do
+        [ -e "$f" ] || continue
+        ln -sf "$f" "/usr/bin/$(basename "$f")"
+    done
+fi

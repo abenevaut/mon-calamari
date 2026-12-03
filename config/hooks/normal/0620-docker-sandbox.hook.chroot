@@ -1,0 +1,20 @@
+#!/bin/sh
+# =============================================================================
+# 0620-docker-sandbox — installe la CLI Docker Sandboxes (sbx) DANS l'image,
+# en téléchargeant la dernière release GitHub de docker/sbx-releases via le
+# script embarqué /usr/local/bin/docker-sandbox-update (même script utilisable
+# ensuite sur le système installé pour mettre à jour sbx).
+#
+# Le réseau est disponible dans le chroot pendant le build (apt s'en sert).
+# En cas d'échec réseau, on avertit sans faire échouer le build : sbx pourra
+# être installé plus tard avec « sudo docker-sandbox-update ».
+# =============================================================================
+set -e
+
+if [ -x /usr/local/bin/docker-sandbox-update ]; then
+    if ! /usr/local/bin/docker-sandbox-update; then
+        echo "AVERTISSEMENT : installation de sbx différée (pas de réseau ?) — lancer 'sudo docker-sandbox-update' après le build." >&2
+    fi
+else
+    echo "AVERTISSEMENT : /usr/local/bin/docker-sandbox-update absent, sbx non installé." >&2
+fi

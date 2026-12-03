@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- menu.xml Openbox : lanceurs utiles (focus serveur, menu minimal). -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox">
+    <item label="Terminal (xterm)">
+      <action name="Execute"><command>xterm</command></action>
+    </item>
+    <item label="Gestionnaire de fichiers (Thunar)">
+      <action name="Execute"><command>thunar</command></action>
+    </item>
+    <item label="Firefox">
+      <action name="Execute"><command>firefox-esr</command></action>
+    </item>
+    <item label="Installer Kiddux">
+      <action name="Execute"><command>calamares-install-debian</command></action>
+    </item>
+    <separator/>
+    <item label="Quitter la session">
+      <action name="Execute"><command>openbox --exit</command></action>
+    </item>
+  </menu>
+</openbox_menu>

@@ -12,8 +12,8 @@
 #    - mesa-vulkan-drivers : rien chez nous n'utilise Vulkan, OpenGL suffit
 #    - zutty : apt l'avait choisi pour fournir « x-terminal-emulator », mais il
 #      exige OpenGL ES 3.1 et refuse de démarrer sans (fréquent en VM) → terminal
-#      inutilisable. Remplacé par xfce4-terminal (VTE, marche partout) ; après la
-#      purge, update-alternatives bascule seul sur xfce4-terminal.
+#      inutilisable. Remplacé par xterm (installé explicitement) ; après la
+#      purge, update-alternatives bascule seul sur xterm.
 #    - ukui-polkit : apt l'avait choisi pour fournir « polkit-1-auth-agent »
 #      (réclamé par Thunar et network-manager), mais il tire tout OpenCV +
 #      GDAL + PROJ + Qt-polkit (~100 Mio). Remplacé par lxpolkit (léger).
@@ -54,7 +54,7 @@ find /usr/share/doc -mindepth 1 -type d -empty -delete
 find /usr/share/man -mindepth 1 -maxdepth 1 -type d \
     ! -name 'man*' ! -name 'fr' -exec rm -rf {} +
 
-# Aide GNOME/XFCE (yelp) : seulement C (anglais de base) et fr.
+# Aide GNOME (yelp) : seulement C (anglais de base) et fr.
 if [ -d /usr/share/help ]; then
     find /usr/share/help -mindepth 1 -maxdepth 1 -type d \
         ! -name 'C' ! -name 'fr*' -exec rm -rf {} +
@@ -73,7 +73,7 @@ find /usr/share/icons -maxdepth 1 -type d -name 'ComixCursors-*' \
     ! -name 'ComixCursors-Orange' -exec rm -rf {} +
 
 # Thème GTK/icônes : seul Yaru-magenta (+ variante sombre) est appliqué ; on
-# conserve la base « Yaru » (bordures de fenêtres xfwm4 + parent d'héritage).
+# conserve la base « Yaru » (parent d'héritage des variantes).
 find /usr/share/themes -maxdepth 1 -type d -name 'Yaru-*' \
     ! -name 'Yaru-magenta' ! -name 'Yaru-magenta-dark' -exec rm -rf {} +
 find /usr/share/icons -maxdepth 1 -type d -name 'Yaru-*' \

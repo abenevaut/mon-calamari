@@ -1,22 +1,24 @@
 xorg
-xfce4
-xfce4-terminal
-xfce4-screensaver
+# Gestionnaire de fenêmes léger (focus serveur : pas de bureau lourd).
+# Sur le live, live-config connecte automatiquement lisa à la session
+# openbox (seule session disponible) ; sur le système installé, aucune
+# connexion automatique (voir users.conf) : openbox ne démarre qu'après
+# une connexion manuelle dans lightdm.
+openbox
+# Terminal de secours (openbox n'en fournit pas).
+xterm
 dbus-x11
 # Requis par l'icône « Installer Kiddux » (Calamares l'ajoute via « xdg-user-dir »).
 xdg-user-dirs
 lightdm
 lightdm-gtk-greeter
-network-manager-gnome
 # WiFi WPA/WPA2 : network-manager ne « recommande » wpasupplicant que ; explicité
 # pour garantir la connexion au wifi domestique sur le matériel réel.
 wpasupplicant
 lxpolkit
 pipewire-audio
 wireplumber
-xfce4-pulseaudio-plugin
 pavucontrol
-xfce4-notifyd
 x11-xserver-utils
 yaru-theme-gtk
 yaru-theme-icon
