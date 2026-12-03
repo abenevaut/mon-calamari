@@ -11,8 +11,9 @@ Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/lat
 
 ![Bureau par défaut](screenshots/default_desktop.png)
 
-Applications : aucune application graphique (focus serveur), hormis le
-gestionnaire de fenêtres Openbox. En console : Emacs (emacs-nox) et zsh.
+Applications (focus serveur) : en console Emacs (emacs-nox) et zsh ; en
+graphique uniquement le gestionnaire de fenêtres Openbox et KeePassXC
+(gestionnaire de mots de passe).
 
 ## Compatibilité
 
