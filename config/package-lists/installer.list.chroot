@@ -11,3 +11,12 @@ grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
 efibootmgr
+
+# Utilises par le module job Calamares "postinstall" (usr/lib/calamares/modules/postinstall) :
+# - snmpd : envoi des traps (logs) vers le collecteur SNMP (snmp_trap_ip)
+# - cifs-utils / smbclient : montage SMB au boot + depot de la clef publique
+# - openssh-client : ssh-keygen pour la clef generee a l'installation
+snmpd
+cifs-utils
+smbclient
+openssh-client

@@ -199,6 +199,30 @@ binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
 `DockerSandboxes-linux-amd64-*.deb`, vérification SHA256) et installe `sbx` dans
 `/usr/local/bin`.
 
+## Installation personnalisee (module Calamares « postinstall »)
+
+Le processus d'installation depuis le live est personnalisable : un module
+job Python maison, `postinstall` (`usr/lib/calamares/modules/postinstall/`),
+s'execute pendant l'installation (enregistre dans `etc/calamares/settings.conf`,
+apres le module `users`) et applique sur la cible les etapes suivantes,
+parametrees dans `etc/calamares/modules/postinstall.conf` (cle = valeur, toute
+cle vide desactive l'etape) :
+
+- **IP statique + DNS** du systeme installe (`static_ip`, `static_prefix`,
+  `static_gateway`, `dns_servers`) : profil NetworkManager
+  `StaticLAN.nmconnection` dans la cible
+- **Collecteur SNMP** (`snmp_trap_ip`) : `trap2sink` dans `/etc/snmp/snmpd.conf`
+  de la cible, `snmpd` active — les traps (logs) partent vers cette adresse
+- **Serveur SMB** (`smb_server`, `smb_share`, `smb_user`, `smb_password`) :
+  `//serveur/partage` monte au boot via `/etc/fstab` + `/etc/smbcredentials`
+- **Clef SSH** (`ssh_key_comment`) : une clef ed25519 est generee dans la cible
+  (root, et l'utilisateur cree par le module `users`), puis la clef **publique**
+  est deposee sur le partage SMB (`smbclient put`)
+
+Le **choix login/mot de passe du nouvel utilisateur** et le **mot de passe
+root** sont demandes par le module Calamares `users` classique
+(`etc/calamares/modules/users.conf`).
+
 ## Durcissement (inspire de cloud-gouv/securix / referentiel ANSSI BP-028)
 
 La configuration s'inspire du depot [cloud-gouv/securix](https://github.com/cloud-gouv/securix),
