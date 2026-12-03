@@ -25,12 +25,6 @@
 #      suite sans à-coup.)
 #   3. video_bochs / video_cirrus retirés : GRUB s'en tient à efi_gop et garde
 #      la résolution native du firmware.
-#   4. background_image : le splash devient le FOND de la fenêtre terminal
-#      gfxterm. Au lancement de l'entrée, GRUB efface cette fenêtre (grub_cls)
-#      — en noir par défaut (rectangle noir 70 % x 70 % sur le splash). Le
-#      thème l'agrandit à l'écran entier (terminal-left/top/width/height) ;
-#      avec le splash en fond, l'effacement le redessine au pixel près :
-#      logo conservé, aucun rectangle, aucun texte superposé.
 # =============================================================================
 
 set -e
@@ -47,10 +41,4 @@ sed -i 's/^\([[:space:]]*\)set gfxmode=.*/\1set gfxmode=1920x1200,1920x1080,1600
 sed -i '/^[[:space:]]*insmod video_bochs/d' "$CFG"
 sed -i '/^[[:space:]]*insmod video_cirrus/d' "$CFG"
 
-# 4. Fond de la fenêtre terminal = le splash (voir en-tête, point 4).
-#    Idempotent : ne l'ajoute que s'il n'y est pas déjà.
-if ! grep -q '^background_image ' "$CFG"; then
-    sed -i '/^terminal_output gfxterm$/a background_image -m stretch /boot/grub/splash.png' "$CFG"
-fi
-
-echo "GRUB live : gfxmode haute résolution, keep conservé, terminal plein écran sur fond splash."
+echo "GRUB live : gfxmode haute résolution, gfxpayload keep conservé."

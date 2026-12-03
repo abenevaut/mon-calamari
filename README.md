@@ -8,10 +8,6 @@ miroir Debian de l'université de Pau (`ftp.univ-pau.fr`, voir `config/bootstrap
 Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/latest)
 (ISO ~1,46 Gio, vérifiable avec `SHA256SUMS.txt`)
 
-![Menu d'amorçage GRUB (UEFI)](screenshots/default_grub_menu.png)
-
-![Écran de démarrage](screenshots/default_boot_splash.png)
-
 ![Bureau par défaut](screenshots/default_desktop.png)
 
 Applications : Firefox ESR, LibreOffice (texte, présentation), Emacs, Gedit,
@@ -73,7 +69,7 @@ Le son n'est pas émulé par défaut ; le script ajoute une carte Intel HDA reli
 
 ```bash
 ./run-qemu.sh              # live avec le son (amorçage BIOS / isolinux)
-./run-qemu.sh --uefi       # amorçage UEFI : affiche le thème GRUB « kids »
+./run-qemu.sh --uefi       # amorçage UEFI (menu GRUB)
 ./run-qemu.sh --uefi --install     # + disque de 20 Go pour tester l'installation
 ./run-qemu.sh --uefi --installed   # démarre ensuite le système installé (sans CD)
 ```
@@ -86,8 +82,8 @@ chaque nouvelle `--install`). Sans elle, OVMF ne sait pas amorcer le disque et
 GRUB tombe sur son invite de commande (`grub>`). Utiliser les mêmes options
 (`--uefi` ou non) pour l'installation et pour le démarrage.
 
-Par défaut QEMU amorce en BIOS (menu isolinux). Pour voir le menu **GRUB**
-thématisé, il faut amorcer en UEFI : `--uefi` branche le firmware OVMF et copie
+Par défaut QEMU amorce en BIOS (menu isolinux). Pour voir le menu **GRUB**,
+il faut amorcer en UEFI : `--uefi` branche le firmware OVMF et copie
 les variables NVRAM dans un fichier jetable `kids-ovmf-vars.fd`. Installer OVMF
 selon la distribution :
 
@@ -150,44 +146,18 @@ installé.
 - Dock vertical à gauche : Firefox, Gedit, Dessin, VLC, Thunar.
 - Thème Yaru-magenta (GTK, icônes, bordures), pointeur ComixCursors-Orange,
   bureau épuré (seule l'icône « Installer Kiddux » sur le live).
-- Menus d'amorçage « kids » (UEFI **et** BIOS) : même marque que le splash (logo
-  sur tuile magenta + « debian 13 ») sur fond aubergine, entrées magenta, en
-  remplacement des menus standard de Debian (GRUB cyan/bleu en UEFI, isolinux
-  bleu/gris en BIOS). Le menu GRUB (UEFI) ajoute un compte à rebours assorti et
-  s'adapte à toute résolution (image jamais déformée) ; le menu isolinux (BIOS)
-  est un fond 640x480.
-- Splash Plymouth « kids » : icône sur tuile magenta, « debian 13 » en
-  typographie Debian d'origine, adapté à toute résolution.
+- Menus d'amorçage et splash Plymouth : thématiques par défaut de Debian
+  (aucun thème ni image personnalisé embarqué).
 - Thunar en vue liste ; correcteur orthographique français actif partout.
-- Menu de démarrage du **système installé** : même thème GRUB, déclaré par
-  `GRUB_THEME` / `GRUB_TERMINAL_OUTPUT=gfxterm` dans `etc/default/grub` et
-  fourni par `usr/share/grub/themes/kiddux/` (copie de `live-theme/theme.txt`,
-  seul le chemin de l'image diffère : **garder les deux synchronisés**). Sans
-  `GRUB_THEME`, `update-grub` génère le menu Debian standard cyan sur bleu.
-  Le hook `0560-grub-quiet-boot` passe `quiet_boot` à 1 dans `/etc/grub.d/10_linux`
-  pour supprimer les messages « Loading Linux… » qui, sinon, feraient clignoter
-  l'écran texte Debian entre le menu GRUB et Plymouth. `GRUB_BACKGROUND`
-  (le splash `splash.png` lui-même) sert de fond à la fenêtre terminal du GRUB
-  installé — à l'effacement de celle-ci (lancement de l'entrée), le splash est
-  redessiné au pixel près.
 - Démarrage sans clignotement ni écran noir : `GRUB_GFXPAYLOAD_LINUX=keep`
   (installé) et `gfxpayload=keep` conservé dans le `config.cfg` du live — ce
   réglage transmet le framebuffer graphique de GRUB au noyau ; sans lui, GRUB
-  repasse le firmware en mode TEXTE au chargement du noyau : rectangle noir
-  couvrant le milieu de l'écran juste après le compte à rebours du menu.
-  `etc/initramfs-tools/modules` force en outre le chargement immédiat des
-  pilotes d'affichage de VM (`bochs`/`virtio-gpu`/`qxl`/`vmwgfx`, minuscules) ;
-  sur matériel réel, udev charge le bon pilote (i915/amdgpu…) dès l'initramfs
-  — ne PAS les forcer tous : leur chargement en série provoquait 3-4 s d'écran
-  noir. Le pilote reprend le framebuffer de GRUB sans l'effacer (fastboot),
-  l'enchaînement menu → Plymouth est continu.
-- Fenêtre terminal GRUB étendue à l'écran entier (`terminal-left/top/width/`
-  `height` dans chaque thème) avec le splash pour fond (`background_image`
-  posé par le hook 0525 sur le live, `GRUB_BACKGROUND` sur l'installé) :
-  GRUB efface cette fenêtre au lancement de l'entrée — en noir par défaut
-  (rectangle noir 70 % x 70 % sur le splash pendant le chargement du noyau) —
-  elle redessine désormais le splash au pixel près : logo conservé, rien de
-  superposé.
+  repasse le firmware en mode TEXTE au chargement du noyau. Le hook
+  `0560-grub-quiet-boot` passe `quiet_boot` à 1 dans `/etc/grub.d/10_linux`
+  pour supprimer les messages « Loading Linux… » entre le menu GRUB et Plymouth.
+  `etc/initramfs-tools/modules` force le chargement immédiat des pilotes
+  d'affichage de VM (`bochs`/`virtio-gpu`/`qxl`/`vmwgfx`) ; sur matériel réel,
+  udev charge le bon pilote (i915/amdgpu…) dès l'initramfs.
 - Icône « Installer Kiddux » : posée dans `~/Bureau` par
   `usr/bin/add-calamares-desktop-icon`, qui **remplace** le script de
   `calamares-settings-debian`. L'original déclarait le lanceur « de confiance »
@@ -268,16 +238,12 @@ binaire** depuis les releases GitHub de `docker/sbx-releases` (artefact
 | `config/hooks/normal/0600-services.hook.chroot` | Active ssh + netfilter-persistent ; liens des scripts rootless de docker.io |
 | `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `lisa` (Docker rootless) |
 | `config/hooks/normal/0620-docker-sandbox.hook.chroot` | Installe la CLI `sbx` (dernière release GitHub docker/sbx-releases) |
-| `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : 3 s (pilote le compte à rebours du thème) |
-| `config/bootloaders/grub-pc/` | Thème graphique du menu GRUB UEFI (`splash.png` + `live-theme/theme.txt`), aux couleurs Kiddux |
-| `config/bootloaders/syslinux_common/` | Thème du menu isolinux BIOS (`splash.png` 640x480 + `stdmenu.cfg`), aux couleurs Kiddux |
+| `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : délai de 3 s |
 | `config/hooks/normal/0540-slim.hook.chroot` | Allège l'image (agent polkit léger, thèmes/curseurs et traductions superflus) |
-| `config/hooks/normal/0550-plymouth-theme.hook.chroot` | Embarque le thème Plymouth dans l'initramfs |
-| `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, Plymouth, skel XFCE |
-| `config/includes.chroot_after_packages/usr/share/grub/themes/kiddux/` | Thème GRUB du système installé (le live utilise `config/bootloaders/`) |
+| `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, skel XFCE |
 | `config/hooks/normal/0560-grub-quiet-boot.hook.chroot` | Supprime le flash « Loading Linux… » du GRUB installé |
 | `config/includes.chroot_after_packages/etc/initramfs-tools/modules` | KMS précoce : démarrage net, sans changement de résolution |
-| `config/hooks/normal/0525-grub-live-video.binary` | GRUB du live : gfxmode haute résolution, `keep` conservé, efi_gop seul |
+| `config/hooks/normal/0525-grub-live-video.binary` | GRUB du live : gfxmode haute résolution, `gfxpayload=keep` conservé |
 | `build.sh` / `clean.sh` / `run-qemu.sh` | Scripts pratiques (build, nettoyage, test QEMU avec son) |
 
 ## Réglages par défaut

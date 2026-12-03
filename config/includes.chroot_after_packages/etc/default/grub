@@ -6,21 +6,6 @@
 # valeurs, ajoute automatiquement « splash » (Plymouth présent) et règle
 # GRUB_DISTRIBUTOR sur « Kiddux » (bootloaderEntryName du branding).
 #
-# Menu d'amorçage aux couleurs de Kiddux : sans GRUB_THEME, grub-mkconfig retombe
-# sur le menu Debian standard (cyan sur bleu). /etc/grub.d/00_header n'applique le
-# thème que si la sortie est graphique (GRUB_TERMINAL_OUTPUT=gfxterm) et que le
-# fichier est lisible par GRUB (même partition que /boot). Dans le cas contraire
-# il se rabat sur le menu texte : le système démarre quand même.
-#
-# GRUB_BACKGROUND : le splash devient le FOND de la fenêtre terminal gfxterm
-# du système installé (05_debian_theme fait « background_image -m stretch » à
-# partir de cette valeur). Au lancement de l'entrée, GRUB efface cette fenêtre
-# (grub_cls) — en noir par défaut : rectangle noir 70 % x 70 % sur le splash
-# pendant le chargement du noyau. Le thème agrandit la fenêtre à l'écran
-# entier ; avec le splash en fond, l'effacement le redessine au pixel près.
-# Si le fichier n'est pas lisible directement par GRUB, 05_debian_theme le
-# recopie dans /boot/grub/.background_cache.png.
-#
 # GRUB_GFXPAYLOAD_LINUX=keep : conserve le framebuffer graphique de GRUB pour
 # le noyau. Sans lui, GRUB repasse le firmware en mode TEXTE au chargement du
 # noyau : console noire (rectangle noir couvrant le milieu de l'écran, juste
@@ -42,5 +27,3 @@ GRUB_TERMINAL_OUTPUT=gfxterm
 # étiré sur grand écran). La dernière valeur, auto, reste un filet de sécurité.
 GRUB_GFXMODE=1920x1200,1920x1080,1600x1200,1280x1024,1280x800,1024x768,auto
 GRUB_GFXPAYLOAD_LINUX=keep
-GRUB_THEME=/usr/share/grub/themes/kiddux/theme.txt
-GRUB_BACKGROUND=/usr/share/grub/themes/kiddux/splash.png

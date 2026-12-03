@@ -28,10 +28,6 @@ navigation: widget
 images:
     productLogo:         "debian-logo.png"
     productIcon:         "debian-logo.png"
-    # Fond écru chaud (#f2e8d6) sur toutes les pages, assorti au magenta Kiddux ;
-    # texte sombre bien lisible par-dessus. Pas d'icône incrustée (elle chevauchait
-    # le texte). La marque reste visible via productLogo (haut de la colonne d'étapes).
-    productWallpaper:    "wallpaper.png"
 
 slideshow:               "show.qml"
 

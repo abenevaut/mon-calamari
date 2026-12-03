@@ -17,10 +17,8 @@
 # adulte puisse choisir une autre entrée (n'importe quelle touche fige le
 # compte à rebours).
 #
-# C'est aussi ce timeout qui alimente la barre de compte à rebours
-# (progress_bar id=__timeout__) du thème GRUB « kids »
-# (config/bootloaders/grub-pc/live-theme/theme.txt) : sans timeout, pas de
-# décompte affiché.
+# Sans timeout défini, le menu GRUB (UEFI) n'affiche aucun compte à
+# rebours et le démarrage n'est pas automatique.
 # =============================================================================
 
 set -e
