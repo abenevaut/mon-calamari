@@ -1,21 +1,22 @@
 #!/bin/sh
 # =============================================================================
 # 0610-docker-rootless — prépare le mode rootless de Docker pour l'utilisateur
-# « lisa » (créé par live-config sur le live ; copié depuis /etc/skel sinon).
+# live « celia » (créé par live-config au démarrage du live).
 #
-# - /var/lib/systemd/linger/lisa : équivalent à « loginctl enable-linger lisa »,
+# - /var/lib/systemd/linger/celia : équivalent à « loginctl enable-linger celia »,
 #   mais posé directement dans l'image (l'utilisateur n'existe pas encore dans le
-#   chroot) : le gestionnaire systemd de lisa démarre dès le boot, donc le
+#   chroot) : le gestionnaire systemd de celia démarre dès le boot, donc le
 #   service utilisateur docker.service (livré par /etc/skel) démarre tout seul.
 # - /etc/subuid et /etc/subgid : plage d'UID/GID subordonnés requise par
-#   RootlessKit (newuidmap). Sur le système installé, useradd l'alloue déjà ;
-#   sur le live, live-config ne le fait pas, d'où ces lignes explicites.
+#   RootlessKit (newuidmap). Sur le système installé, useradd alloue une plage
+#   DISTINCTE à chaque nouveau compte (cloisonnement des daemon rootless) ;
+#   sur le live, live-config ne le fait pas, d'où cette ligne explicite.
 # =============================================================================
 set -e
 
 mkdir -p /var/lib/systemd/linger
-touch /var/lib/systemd/linger/lisa
+touch /var/lib/systemd/linger/celia
 
 touch /etc/subuid /etc/subgid
-grep -q '^lisa:' /etc/subuid || echo 'lisa:100000:65536' >> /etc/subuid
-grep -q '^lisa:' /etc/subgid || echo 'lisa:100000:65536' >> /etc/subgid
+grep -q '^celia:' /etc/subuid || echo 'celia:100000:65536' >> /etc/subuid
+grep -q '^celia:' /etc/subgid || echo 'celia:100000:65536' >> /etc/subgid

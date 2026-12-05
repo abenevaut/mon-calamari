@@ -15,8 +15,8 @@ Télécharger [ici](https://github.com/ElenaFri/debian-minimal-kids/releases/lat
 
 ![Bureau par défaut](screenshots/default_desktop.png)
 
-Applications (focus serveur) : en console Emacs (emacs-nox) et zsh ; en
-graphique uniquement le gestionnaire de fenêtres Openbox et KeePassXC
+Applications : Emacs (complet — console et GTK), zsh ; en graphique
+uniquement le gestionnaire de fenêtres Openbox et KeePassXC
 (gestionnaire de mots de passe).
 
 ## Compatibilité
@@ -66,7 +66,7 @@ l'hôte, tester avec QEMU (`./run-qemu.sh --uefi`). Ne pas lancer `./clean.sh`
 entre le build et le test : `lb clean` supprime les artefacts, **ISO comprise**.
 
 Résultat : `theForce-amd64.hybrid.iso`. Au démarrage du **live**, Openbox
-s'ouvre en session automatique (`lisa` sur `kids-pc`, autologin posé par
+s'ouvre en session automatique (`celia` sur `kids-pc`, autologin posé par
 live-config), en français. Sur le **système installé** (focus serveur), il n'y a
 PAS de connexion automatique (voir `users.conf`) : lightdm affiche son écran
 de connexion et Openbox ne démarre qu'après une connexion manuelle.
@@ -151,7 +151,7 @@ complet. Toute la configuration vit dans `etc/skel/.config/openbox/` (via
 installé.
 
 - Session : `openbox` est la seule session X disponible, donc la session par
-  défaut de lightdm. **Live** : autologin de `lisa` dans Openbox (posé par
+  défaut de lightdm. **Live** : autologin de `celia` dans Openbox (posé par
   live-config au démarrage). **Système installé** : `doAutologin: false` dans
   `users.conf` — lightdm affiche son écran de connexion et Openbox ne
   s'ouvre qu'après une connexion manuelle (aucun lancement automatique au
@@ -187,14 +187,23 @@ la compilation DKMS du module noyau (`nvidia.list.chroot`).
 
 - Paquets : `docker.io`, `rootlesskit`, `nvidia-container-toolkit`, `uidmap`,
   `dbus-user-session`, `slirp4netns`, `pasta`, `apparmor` (`docker.list.chroot`).
-- Le daemon tourne en **rootless** pour l'utilisateur `lisa` : unité
-  `~/.config/systemd/user/docker.service` (livrée par `/etc/skel`), activée au
-  boot grâce à `/var/lib/systemd/linger/lisa` et aux plages `/etc/subuid` /
-  `/etc/subgid` (hook 0610). Le client pointe dessus via
-  `DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock` (exporté dans `~/.zshrc`).
+- **Un daemon par utilisateur, cloisonné des autres comptes** : l'unité
+  `~/.config/systemd/user/docker.service` (avec son lien
+  `~/.config/systemd/user/default.target.wants/`), `~/.config/docker/daemon.json`
+  et l'export `DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock` (`~/.zshrc`)
+  sont livrés par `/etc/skel` — donc posés pour **tout nouveau compte**
+  (`useradd -m`), live ou installé. Chaque daemon tourne dans son propre
+  espace de noms utilisateur avec sa plage subuid/subgid allouée par `useradd`
+  (hook 0610 pour `celia` sur le live) ; le socket
+  `/run/user/<uid>/docker.sock` n'est accessible qu'à son propriétaire. `sbx`
+  (Docker Sandboxes) fonctionne de la même façon, par compte.
+- Docker au boot **sans session ouverte** (linger) : `celia` (live, hook 0610)
+  et l'utilisateur créé à l'installation (module `postinstall`) ; pour tout
+  autre compte : `sudo loginctl enable-linger <utilisateur>`.
 - GPU dans les conteneurs : runtime `nvidia` en `default-runtime` dans
-  `/etc/docker/daemon.json` et `~/.config/docker/daemon.json` grâce à
-  `nvidia-container-toolkit` : `docker run --gpus all ...` fonctionne tel quel.
+  `~/.config/docker/daemon.json` (répliqué depuis `/etc/docker/daemon.json`)
+  grâce à `nvidia-container-toolkit` : `docker run --gpus all ...` fonctionne
+  tel quel, par compte.
 
 ## Docker Sandboxes (sbx)
 
@@ -226,13 +235,12 @@ cle vide desactive l'etape) :
   en clair sur l'ISO ; les cles `smb_*` de la conf ne sont qu'un repli.
   Si la case est cochee : `//serveur/partage` monte au boot via `/etc/fstab`
   + `/etc/smbcredentials` (0600) dans la cible.
-- **Clef SSH** (`ssh_key_comment`) : une clef ed25519 est generee dans la cible
-  (root, et l'utilisateur cree par le module `users`), puis la clef **publique**
-  est deposee sur le partage SMB (`smbclient put`)
 - **Linger systemd + cron** : l'utilisateur cree par le module `users` obtient
   le linger (`/var/lib/systemd/linger/<user>`) — son daemon Docker rootless
-  demarre au boot, comme `lisa` sur le live — et remplace `lisa` dans
+  demarre au boot, comme `celia` sur le live — et remplace `celia` dans
   `/etc/cron.allow` (0600)
+- **Aucune clef SSH generee** : ni pour root ni pour l'utilisateur ; chacun
+  cree sa clef lui-meme (`ssh-keygen`)
 
 Le **choix login/mot de passe du nouvel utilisateur** et le **mot de passe
 root** sont demandes par le module Calamares `users` classique
@@ -274,7 +282,7 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
   pool Debian en repli si le serveur est injoignable.
 - **Divers** : `umask 027` (`etc/profile.d/99-umask.sh`), pas de core dumps et
   maxlogins bornes (`etc/security/limits.d/99-hardening.conf`), cron restreint
-  a root/lisa (`etc/cron.allow`), bannières legales `/etc/issue{,.net}`.
+  a root/celia (`etc/cron.allow`), bannières legales `/etc/issue{,.net}`.
 
 ## Pare-feu et ssh
 
@@ -285,7 +293,7 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 - `openssh-server` avec **authentification par mot de passe**
   (`etc/ssh/sshd_config.d/10-password-auth.conf` : `PasswordAuthentication yes`,
   `PermitRootLogin no`), service `ssh.service` activé au boot. Sur le live, le
-  compte `lisa` n'a pas de mot de passe : `sudo passwd lisa` pour pouvoir se
+  compte `celia` n'a pas de mot de passe : `sudo passwd celia` pour pouvoir se
   connecter en ssh.
 
 ## Optimisations
@@ -308,7 +316,7 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 | `config/includes.chroot_after_packages/etc/calamares/` | Branding The Force et réglages de l'installateur Calamares |
 | `config/hooks/normal/0510-performance.hook.chroot` | zram, earlyoom ; services inutiles masqués |
 | `config/hooks/normal/0600-services.hook.chroot` | Active ssh, ssh-hostkeys (cles uniques), systemd-timesyncd, netfilter-persistent ; liens des scripts rootless de docker.io |
-| `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `lisa` (Docker rootless) |
+| `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `celia` (Docker rootless du live) |
 | `config/hooks/normal/0620-docker-sandbox.hook.chroot` | Installe la CLI `sbx` (dernière release GitHub docker/sbx-releases) |
 | `config/hooks/normal/0630-hardening.hook.chroot` | Durcissement : auditd/unattended-upgrades/apparmor activés, services masqués, **clés d'hôte SSH retirées de l'image** |
 | `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : délai de 3 s |
@@ -328,7 +336,7 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 | Langue / clavier | `fr_FR.UTF-8` / `fr` (AZERTY) |
 | Shell utilisateur | `zsh` (`/usr/bin/zsh` ; live : hook `config/hooks/live/9000-user-shell-zsh.hook`, installé : `users.conf` + `/etc/default/useradd`) |
 | Fuseau | `Europe/Paris` |
-| Utilisateur / machine | `lisa` / `kids-pc` |
+| Utilisateur / machine | `celia` / `kids-pc` |
 
 Définis dans `auto/config`. Installation sur disque via Calamares (icône
 « Installer The Force », proposé dans le menu Openbox du live) ; le système installé hérite du
@@ -343,32 +351,35 @@ différences :
 
 | Élément | Live | Installé | Différence / note |
 |---|---|---|---|
-| Base Debian 13 trixie (amd64) | oui | oui | |
-| Console : `emacs-nox`, `zsh` (bash en repli) | oui | oui | |
-| GUI minimale : `xorg`, `openbox`, `xterm`, `lightdm` | oui | oui | pas de bureau lourd |
-| `keepassxc` (coffre de mots de passe) | oui | oui | |
-| NVIDIA : `nvidia-driver` (DKMS), `nvidia-smi` | oui | oui | module noyau compilé au boot |
-| Docker rootless + GPU : `docker.io`, `rootlesskit`, `uidmap`, `slirp4netns`, `pasta`, `nvidia-container-toolkit` | oui | oui | daemon en utilisateur, jamais root |
-| CLI `sbx` (Docker Sandboxes) | oui | oui | `/usr/local/bin`, MAJ par `docker-sandbox-update` |
-| Réseau : NetworkManager, `wpasupplicant` | oui | oui | IP statique posée à l'installation (postinstall) |
-| `openssh-server` | oui | oui | activé au boot ; sur le live `lisa` n'a pas de mot de passe (`sudo passwd lisa`) |
-| Pare-feu : `iptables` + `iptables-persistent` | oui | oui | règles chargées au boot |
+| Base Debian 13 trixie (amd64) : `bash`, `systemd-sysv`, `locales`, `console-setup`, `keyboard-configuration` | oui | oui | |
+| Console : `emacs`, `zsh` | oui | oui | Emacs complet (console et GTK) |
+| Coffre de mots de passe : `keepassxc` | oui | oui | |
+| GUI minimale : `xorg`, `openbox`, `xterm`, `lightdm`, `lightdm-gtk-greeter`, `dbus-x11`, `xdg-user-dirs`, `x11-xserver-utils`, `yaru-theme-gtk`, `yaru-theme-icon` | oui | oui | pas de bureau lourd |
+| Réseau : `network-manager` (dépendance de calamares-settings-debian), `wpasupplicant` | oui | oui | IP statique posée à l'installation (postinstall) |
+| Firmwares : `firmware-linux-free`, `firmware-amd-graphics`, `firmware-intel-graphics`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-atheros`, `firmware-mediatek`, `firmware-brcm80211`, `firmware-misc-nonfree`, `firmware-intel-sound`, `firmware-sof-signed`, `bluez-firmware` | oui | oui | |
+| NVIDIA : `nvidia-driver`, `nvidia-smi`, `linux-headers-amd64`, `gcc`, `make` | oui | oui | module noyau DKMS compilé au boot |
+| Docker rootless + GPU : `docker.io`, `rootlesskit`, `uidmap`, `dbus-user-session`, `slirp4netns`, `pasta`, `nvidia-container-toolkit` | oui | oui | daemon par compte utilisateur, jamais root |
+| Docker Sandboxes : `sbx` (`/usr/local/bin`), `docker-sandbox-update`, `wget`, `ca-certificates` | oui | oui | MAJ par `docker-sandbox-update` ; fonctionne par compte |
+| SSH : `openssh-server`, `openssh-client` | oui | oui | serveur activé au boot ; sur le live `celia` n'a pas de mot de passe (`sudo passwd celia`) |
+| Pare-feu : `iptables`, `iptables-persistent` | oui | oui | règles chargées au boot |
 | Sécurité : `auditd`, `libpam-pwquality`, `unattended-upgrades`, `apparmor`, `systemd-timesyncd` | oui | oui | services activés au boot |
-| `snmpd` (paquet) | oui | oui | inactif sur le live ; activé à l'installation si `snmp_trap_ip` |
+| Supervision : `snmpd` | oui | oui | inactif sur le live ; activé à l'installation si `snmp_trap_ip` |
 | SMB : `cifs-utils`, `smbclient` | oui | oui | montage fstab si la case est cochée |
-| `live-boot`, `live-config`, `live-config-systemd` | oui | **non** | purgés à l'installation (module `packages`) |
-| Installateur : `calamares`, `calamares-settings-debian`, `zenity` | oui | **non** | purgés : le serveur n'embarque pas l'installateur |
-| Utilisateur | `lisa` (sans mot de passe, autologin openbox) | compte choisi dans Calamares (mot de passe, groupe `sudo`, zsh) | aucune connexion automatique installée |
-| Docker au boot (linger) | posé pour `lisa` à l'image | posé pour l'utilisateur créé par `postinstall` | daemon rootless actif dès le boot |
-| Cron (`/etc/cron.allow`, 0600) | `root`, `lisa` | `root` + utilisateur créé | réécrit par `postinstall` |
+| Amorceur : `grub2-common`, `grub-pc-bin`, `grub-efi-amd64-bin`, `efibootmgr` | oui | oui | installés sur le disque cible par Calamares |
+| Démarrage / mémoire : `plymouth`, `zram-tools`, `earlyoom` | oui | oui | |
+| Installateur : `calamares`, `calamares-settings-debian`, `zenity` | oui | **non** | purgés à l'installation (module `packages`) |
+| Live : `live-boot`, `live-config`, `live-config-systemd` | oui | **non** | purgés à l'installation |
+| Utilisateur | `celia` (sans mot de passe, autologin openbox) | compte choisi dans Calamares (mot de passe, groupe `sudo`, zsh) | aucune connexion automatique installée |
+| Docker au boot (linger) | posé pour `celia` (hook 0610) | posé pour l'utilisateur créé (`postinstall`) ; autre compte : `sudo loginctl enable-linger <user>` | daemon rootless par compte, cloisonné |
+| Cron (`/etc/cron.allow`, 0600) | `root`, `celia` | `root` + utilisateur créé | réécrit par `postinstall` |
 | `machine-id` | régénéré à chaque session (overlay) | régénéré à l'installation (module `machineid`) | identité unique par machine |
 | Clés d'hôte SSH | régénérées à chaque session | régénérées au premier boot | **aucune clé dans l'ISO** : uniques par machine |
+| Clefs SSH utilisateurs | aucune générée | aucune générée | chacun crée la sienne (`ssh-keygen`) |
 | GRUB | menu de l'ISO, délai 3 s | délai 1 s, entrées « The Force GNU/Linux » | |
 | Nom de machine | `kids-pc` | `${prénom}-pc` (module `users`) | |
 | Langue / clavier | `fr_FR.UTF-8` / AZERTY latin9 | idem | hérité du live (hook 1030) |
 | Sources APT | miroir `ftp.univ-pau.fr` (listes purgées du squashfs, hook 0540) | idem, hérité | `security.debian.org` pour les MAJ de sécurité |
 | Services masqués | ModemManager, NM-wait-online, bluetooth, avahi, cups, ctrl-alt-del | idem | |
-| zram (zstd, 50 % RAM) + earlyoom | oui | oui | |
 
 ## Configuration des éléments
 
@@ -386,10 +397,9 @@ différences :
 | Journaux | journald persistant (`/var/log/journal`) | `etc/systemd/journald.conf.d/99-persistent.conf` |
 | Mises à jour | security updates Debian automatiques (téléchargement + installation quotidiens) | `etc/apt/apt.conf.d/20auto-upgrades`, hook 0630 |
 | Heure | NTP via `systemd-timesyncd`, activé au boot : serveur `ntp.univ-angers.fr`, repli sur le pool Debian — horodatage audit cohérent, TLS valide | `etc/systemd/timesyncd.conf.d/99-ntp.conf`, `config/package-lists/security.list.chroot`, hook 0600 |
-| Docker | daemon **rootless** (unité utilisateur livrée par `/etc/skel`, linger, plages subuid/subgid), runtime `nvidia` par défaut, `DOCKER_HOST` exporté dans `.zshrc`, apparmor | hooks 0600/0610, `etc/skel/.config/systemd/user/docker.service`, `etc/skel/.config/docker/daemon.json`, `etc/docker/daemon.json` |
+| Docker | daemon **rootless par compte utilisateur**, cloisonné : unité utilisateur livrée par `/etc/skel` (avec lien `default.target.wants/`), plages subuid/subgid distinctes, socket `/run/user/<uid>` privé ; linger pour le boot sans session ; runtime `nvidia` par défaut, `DOCKER_HOST` exporté dans `.zshrc`, apparmor | hooks 0600/0610, `etc/skel/.config/systemd/user/docker.service`, `etc/skel/.config/docker/daemon.json`, `etc/docker/daemon.json` |
 | SNMP | `trap2sink` vers le collecteur (`snmp_trap_ip`, communauté `snmp_community`) ; snmpd n'écoute **que** en local — seuls les traps sortent | module `postinstall` → `etc/snmp/snmpd.conf` (cible) |
 | SMB | montage fstab (`_netdev`) + `/etc/smbcredentials` 0600, seulement si la case est cochée ; identifiants saisis à l'installation, rien en clair sur l'ISO | module `postinstall` (cible) |
-| Clefs SSH (install) | ed25519 générées à l'installation (root + utilisateur), publique déposée sur le partage SMB | module `postinstall` (cible) |
 | Openbox / lightdm | session unique, menu minimal (xterm, installer, quitter), greeter Yaru-magenta, **aucune connexion automatique** installée | `etc/skel/.config/openbox/{menu,rc}.xml` |
 | GRUB / Plymouth | délai 1 s installé (3 s sur l'ISO), `GRUB_DISTRIBUTOR="The Force"`, `quiet splash`, `gfxpayload=keep`, thèmes Debian | `etc/default/grub`, hooks 0520/0525/0560 |
 | Mémoire | zram zstd 50 % RAM priorité 100, `vm.swappiness=100`, earlyoom | `etc/default/zramswap`, `etc/sysctl.d/99-zram.conf`, hook 0510 |

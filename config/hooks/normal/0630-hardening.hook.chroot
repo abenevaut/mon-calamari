@@ -9,7 +9,7 @@
 # - apparmor : profils de confinement
 # - journald persistant (/var/log/journal) sur le systeme installe
 # - services inutiles masques (bluetooth, avahi, cups, ctrl-alt-del)
-# - cron restreint via /etc/cron.allow (root et lisa seulement)
+# - cron restreint via /etc/cron.allow (root et celia seulement)
 # - cles d'hote SSH retirees de l'image (voir ssh-hostkeys.service)
 # =============================================================================
 set -e

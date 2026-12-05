@@ -1,6 +1,6 @@
 xorg
 # Gestionnaire de fenêmes léger (focus serveur : pas de bureau lourd).
-# Sur le live, live-config connecte automatiquement lisa à la session
+# Sur le live, live-config connecte automatiquement celia à la session
 # openbox (seule session disponible) ; sur le système installé, aucune
 # connexion automatique (voir users.conf) : openbox ne démarre qu'après
 # une connexion manuelle dans lightdm.

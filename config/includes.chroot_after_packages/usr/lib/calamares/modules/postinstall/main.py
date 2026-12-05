@@ -15,13 +15,13 @@
 #   - snmp_trap_ip : snmpd de la cible envoie ses traps (logs) vers ce
 #       collecteur (trap2sink), service active
 #   - SMB : si la case est cochee, //serveur/partage monte au boot
-#       (fstab + /etc/smbcredentials 0600 dans la cible) ; dans tous les
-#       cas, la clef SSH publique est deposee sur le partage (smbclient)
-#   - clef ed25519 generee dans la cible (root + utilisateur du module
-#       "users" si connu)
+#       (fstab + /etc/smbcredentials 0600 dans la cible)
 #   - linger systemd + cron.allow pour l'utilisateur cree par le module
 #       "users" : son daemon Docker rootless (unite utilisateur livree par
-#       /etc/skel) demarre au boot, comme "lisa" sur le live
+#       /etc/skel) demarre au boot, comme "celia" sur le live
+#
+# NB : AUCUNE clef SSH n'est generee a l'installation (ni root, ni
+# utilisateur) ; chacun cree sa clef lui-meme avec "ssh-keygen".
 #
 # Login/mot de passe du nouvel utilisateur et mot de passe root : module
 # Calamares "users" (etc/calamares/modules/users.conf).
@@ -79,7 +79,7 @@ def prompt_smb(cfg):
         out = subprocess.check_output([
             "zenity", "--forms", "--width=520",
             "--title=Serveur SMB",
-            "--text=Connexion au partage SMB (depot de la cle publique). Laissez vide pour ignorer.",
+            "--text=Connexion au partage SMB (montage au demarrage). Laissez vide pour ignorer.",
             "--add-entry=Serveur (hote ou IP)",
             "--add-entry=Partage",
             "--add-entry=Utilisateur",
@@ -178,7 +178,7 @@ def set_user_services(root):
     Sans linger, le gestionnaire systemd utilisateur ne demarre qu'a la
     premiere ouverture de session : le daemon Docker rootless (unite livree
     par /etc/skel) ne tournerait pas au boot. Meme mecanisme que le hook
-    0610 pour "lisa" (live). cron.allow (root + lisa dans l'image) est
+    0610 pour "celia" (live). cron.allow (root + celia dans l'image) est
     reecrit : root + l'utilisateur reellement cree."""
     username = libcalamares.globalstorage.value("username")
     if not username:
@@ -194,43 +194,6 @@ def set_user_services(root):
     libcalamares.utils.debug("postinstall: linger + cron.allow pour %s." % username)
 
 
-def gen_ssh_key(root, comment):
-    chroot(root, "bash", "-c",
-           "mkdir -p /root/.ssh && "
-           "ssh-keygen -t ed25519 -f /root/.ssh/id_ed25519 -N '' -C '%s' -q" % comment)
-    pub = os.path.join(root, "root/.ssh/id_ed25519.pub")
-    username = libcalamares.globalstorage.value("username")
-    if username:
-        chroot(root, "bash", "-c",
-               "mkdir -p /home/%s/.ssh && "
-               "ssh-keygen -t ed25519 -f /home/%s/.ssh/id_ed25519 -N '' -C '%s' -q"
-               % (username, username, comment))
-        chroot(root, "chown", "-R", "%s:%s" % (username, username),
-               "/home/%s/.ssh" % username)
-        user_pub = os.path.join(root, "home", username, ".ssh/id_ed25519.pub")
-        if os.path.exists(user_pub):
-            pub = user_pub
-    return pub if os.path.exists(pub) else None
-
-
-def upload_key_to_smb(smb, pub):
-    if not (pub and smb["smb_server"] and smb["smb_share"]):
-        libcalamares.utils.warn("postinstall: upload SMB ignore (clef ou serveur absent).")
-        return
-    creds = "/root/.smbcreds-postinstall"
-    with open(creds, "w", encoding="utf-8") as f:
-        f.write("username=%s\npassword=%s\n" % (smb["smb_user"], smb["smb_password"]))
-    os.chmod(creds, 0o600)
-    try:
-        remote = "id_ed25519-%s.pub" % (libcalamares.globalstorage.value("username") or "root")
-        subprocess.check_call(["smbclient", "//%s/%s" % (smb["smb_server"], smb["smb_share"]),
-                               "-A", creds, "-c", "put %s %s" % (pub, remote)])
-        libcalamares.utils.debug("postinstall: clef publique deposee sur //%s/%s (%s)."
-                                  % (smb["smb_server"], smb["smb_share"], remote))
-    finally:
-        os.unlink(creds)
-
-
 def run():
     cfg = read_conf()
     root = libcalamares.globalstorage.value("rootMountPoint")
@@ -243,8 +206,5 @@ def run():
     set_snmp(root, cfg)
     set_smb(root, smb)
     set_user_services(root)
-
-    pub = gen_ssh_key(root, cfg.get("ssh_key_comment", "theForce-installe"))
-    upload_key_to_smb(smb, pub)
 
     return None

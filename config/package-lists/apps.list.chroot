@@ -1,7 +1,7 @@
-# Focus serveur : applis console uniquement, hormis openbox
-# (desktop.list.chroot) et keepassxc ci-dessous.
-# emacs en variante nox (pas de variante graphique emacs-gtk).
-emacs-nox
+# Focus serveur : peu d'applications — openbox (desktop.list.chroot),
+# emacs et keepassxc ci-dessous.
+# Emacs complet : utilisable en console ET en graphique (variante GTK).
+emacs
 # Gestionnaire de mots de passe (coffre KeePassXC).
 keepassxc
 # Shell utilisateur par défaut (bash reste installé, essentiel Debian).
