@@ -1,0 +1,7 @@
+// Mises a jour de securite automatiques (unattended-upgrades).
+// Active les passages periodiques des timers apt-daily / apt-daily-upgrade
+// (actifs par defaut) : telechargement quotidien des listes + installation
+// des mises a jour des depots de securite Debian. Le service
+// unattended-upgrades est active par le hook 0630.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

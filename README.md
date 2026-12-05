@@ -216,8 +216,10 @@ cle vide desactive l'etape) :
 - **IP statique + DNS** du systeme installe (`static_ip`, `static_prefix`,
   `static_gateway`, `dns_servers`) : profil NetworkManager
   `StaticLAN.nmconnection` dans la cible
-- **Collecteur SNMP** (`snmp_trap_ip`) : `trap2sink` dans `/etc/snmp/snmpd.conf`
-  de la cible, `snmpd` active — les traps (logs) partent vers cette adresse
+- **Collecteur SNMP** (`snmp_trap_ip`, `snmp_community`) : `trap2sink` dans
+  `/etc/snmp/snmpd.conf` de la cible, `snmpd` active — les traps (logs) partent
+  vers cette adresse (communaute configurable, defaut : public) ; snmpd
+  n'ecoute que sur localhost, seuls les traps sortent
 - **Serveur SMB, saisi interactivement** : un formulaire zenity demande
   serveur, partage, utilisateur, mot de passe, plus une **case a cocher
   « monter automatiquement le partage au demarrage »**. Rien n'est stocke
@@ -227,6 +229,10 @@ cle vide desactive l'etape) :
 - **Clef SSH** (`ssh_key_comment`) : une clef ed25519 est generee dans la cible
   (root, et l'utilisateur cree par le module `users`), puis la clef **publique**
   est deposee sur le partage SMB (`smbclient put`)
+- **Linger systemd + cron** : l'utilisateur cree par le module `users` obtient
+  le linger (`/var/lib/systemd/linger/<user>`) — son daemon Docker rootless
+  demarre au boot, comme `lisa` sur le live — et remplace `lisa` dans
+  `/etc/cron.allow` (0600)
 
 Le **choix login/mot de passe du nouvel utilisateur** et le **mot de passe
 root** sont demandes par le module Calamares `users` classique
@@ -254,7 +260,16 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
   connexions.
 - **Journal persistant** : `etc/systemd/journald.conf.d/99-persistent.conf`.
 - **Services masques** (hook 0630) : bluetooth, avahi, cups, ctrl-alt-del ;
-  `apparmor` active ; `unattended-upgrades` pour les mises a jour de securite.
+  `apparmor` active ; `unattended-upgrades` pour les mises a jour de securite
+  (`etc/apt/apt.conf.d/20auto-upgrades` : telechargement + installation
+  quotidiens des mises a jour de securite).
+- **Cles d'hote SSH uniques** : aucune cle d'hote dans l'ISO — le hook 0630
+  supprime celles que le postinst d'openssh-server genere au build. L'unite
+  `ssh-hostkeys.service` les regenere au premier demarrage (a chaque session
+  sur le live, une seule fois sur le systeme installe) : un serveur installe
+  ne partage jamais ses cles avec l'ISO publique (risque d'usurpation/MITM).
+- **Heure NTP** : `systemd-timesyncd` installe et active au boot — horodatage
+  coherent des journaux d'audit, certificats TLS valides.
 - **Divers** : `umask 027` (`etc/profile.d/99-umask.sh`), pas de core dumps et
   maxlogins bornes (`etc/security/limits.d/99-hardening.conf`), cron restreint
   a root/lisa (`etc/cron.allow`), bannières legales `/etc/issue{,.net}`.
@@ -290,12 +305,15 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 | `config/package-lists/*.list.chroot` | Paquets : live, locale FR, bureau, applications, NVIDIA, Docker, sécurité (ssh/iptables), installateur Calamares |
 | `config/includes.chroot_after_packages/etc/calamares/` | Branding The Force et réglages de l'installateur Calamares |
 | `config/hooks/normal/0510-performance.hook.chroot` | zram, earlyoom ; services inutiles masqués |
-| `config/hooks/normal/0600-services.hook.chroot` | Active ssh + netfilter-persistent ; liens des scripts rootless de docker.io |
+| `config/hooks/normal/0600-services.hook.chroot` | Active ssh, ssh-hostkeys (cles uniques), systemd-timesyncd, netfilter-persistent ; liens des scripts rootless de docker.io |
 | `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `lisa` (Docker rootless) |
 | `config/hooks/normal/0620-docker-sandbox.hook.chroot` | Installe la CLI `sbx` (dernière release GitHub docker/sbx-releases) |
+| `config/hooks/normal/0630-hardening.hook.chroot` | Durcissement : auditd/unattended-upgrades/apparmor activés, services masqués, **clés d'hôte SSH retirées de l'image** |
 | `config/hooks/normal/0520-grub-timeout.binary` | Menu GRUB UEFI : délai de 3 s |
 | `config/hooks/normal/0540-slim.hook.chroot` | Allège l'image (agent polkit léger, thèmes/curseurs et traductions superflus) |
 | `config/includes.chroot_after_packages/` | Docker rootless (skel, daemon.json), sbx (`docker-sandbox-update`), iptables, ssh, skel Openbox |
+| `config/includes.chroot_after_packages/etc/systemd/system/ssh-hostkeys.service` | Régénère les clés d'hôte SSH au premier démarrage (aucune clé dans l'ISO) |
+| `config/includes.chroot_after_packages/etc/apt/apt.conf.d/20auto-upgrades` | Mises à jour de sécurité automatiques (quotidiennes) |
 | `config/hooks/normal/0560-grub-quiet-boot.hook.chroot` | Supprime le flash « Loading Linux… » du GRUB installé |
 | `config/includes.chroot_after_packages/etc/initramfs-tools/modules` | KMS précoce : démarrage net, sans changement de résolution |
 | `config/hooks/normal/0525-grub-live-video.binary` | GRUB du live : gfxmode haute résolution, `gfxpayload=keep` conservé |
@@ -313,3 +331,65 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 Définis dans `auto/config`. Installation sur disque via Calamares (icône
 « Installer The Force », proposé dans le menu Openbox du live) ; le système installé hérite du
 français, du clavier AZERTY et du splash Plymouth.
+
+## Inventaire : live vs système installé
+
+Le système installé est un **clone du live** : Calamares copie le squashfs
+(module `unpackfs`), purge les paquets propres au live (`packages`), puis
+adapte la cible (`machineid`, `users`, `postinstall`, `bootloader`…). Les
+différences :
+
+| Élément | Live | Installé | Différence / note |
+|---|---|---|---|
+| Base Debian 13 trixie (amd64) | oui | oui | |
+| Console : `emacs-nox`, `zsh` (bash en repli) | oui | oui | |
+| GUI minimale : `xorg`, `openbox`, `xterm`, `lightdm` | oui | oui | pas de bureau lourd |
+| `keepassxc` (coffre de mots de passe) | oui | oui | |
+| NVIDIA : `nvidia-driver` (DKMS), `nvidia-smi` | oui | oui | module noyau compilé au boot |
+| Docker rootless + GPU : `docker.io`, `rootlesskit`, `uidmap`, `slirp4netns`, `pasta`, `nvidia-container-toolkit` | oui | oui | daemon en utilisateur, jamais root |
+| CLI `sbx` (Docker Sandboxes) | oui | oui | `/usr/local/bin`, MAJ par `docker-sandbox-update` |
+| Réseau : NetworkManager, `wpasupplicant` | oui | oui | IP statique posée à l'installation (postinstall) |
+| `openssh-server` | oui | oui | activé au boot ; sur le live `lisa` n'a pas de mot de passe (`sudo passwd lisa`) |
+| Pare-feu : `iptables` + `iptables-persistent` | oui | oui | règles chargées au boot |
+| Sécurité : `auditd`, `libpam-pwquality`, `unattended-upgrades`, `apparmor`, `systemd-timesyncd` | oui | oui | services activés au boot |
+| `snmpd` (paquet) | oui | oui | inactif sur le live ; activé à l'installation si `snmp_trap_ip` |
+| SMB : `cifs-utils`, `smbclient` | oui | oui | montage fstab si la case est cochée |
+| `live-boot`, `live-config`, `live-config-systemd` | oui | **non** | purgés à l'installation (module `packages`) |
+| Installateur : `calamares`, `calamares-settings-debian`, `zenity` | oui | **non** | purgés : le serveur n'embarque pas l'installateur |
+| Utilisateur | `lisa` (sans mot de passe, autologin openbox) | compte choisi dans Calamares (mot de passe, groupe `sudo`, zsh) | aucune connexion automatique installée |
+| Docker au boot (linger) | posé pour `lisa` à l'image | posé pour l'utilisateur créé par `postinstall` | daemon rootless actif dès le boot |
+| Cron (`/etc/cron.allow`, 0600) | `root`, `lisa` | `root` + utilisateur créé | réécrit par `postinstall` |
+| `machine-id` | régénéré à chaque session (overlay) | régénéré à l'installation (module `machineid`) | identité unique par machine |
+| Clés d'hôte SSH | régénérées à chaque session | régénérées au premier boot | **aucune clé dans l'ISO** : uniques par machine |
+| GRUB | menu de l'ISO, délai 3 s | délai 1 s, entrées « The Force GNU/Linux » | |
+| Nom de machine | `kids-pc` | `${prénom}-pc` (module `users`) | |
+| Langue / clavier | `fr_FR.UTF-8` / AZERTY latin9 | idem | hérité du live (hook 1030) |
+| Sources APT | miroir `ftp.univ-pau.fr` (listes purgées du squashfs, hook 0540) | idem, hérité | `security.debian.org` pour les MAJ de sécurité |
+| Services masqués | ModemManager, NM-wait-online, bluetooth, avahi, cups, ctrl-alt-del | idem | |
+| zram (zstd, 50 % RAM) + earlyoom | oui | oui | |
+
+## Configuration des éléments
+
+| Élément | Réglages | Fichier(s) |
+|---|---|---|
+| Noyau (sysctl) | `kptr_restrict=2`, `dmesg_restrict=1`, ASLR complet, `ptrace_scope=2` (Yama), kexec off, BPF non privilégié off + JIT durci, `perf_event_paranoid=4`, `mmap_min_addr=65536`, `protected_{fifos,regular,hardlinks,symlinks}` | `etc/sysctl.d/98-hardening.conf` |
+| Noyau (cmdline) | `pti=on slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1` | `auto/config`, `config/binary` |
+| Réseau noyau | `rp_filter`, redirects ICMP off, syncookies, martians loggés ; ICMPv6/NDP préservés | `etc/sysctl.d/98-hardening.conf` |
+| SSH | mot de passe **assumé** (accès distant) + `PermitRootLogin no`, `MaxAuthTries 3`, `LoginGraceTime 30`, `MaxSessions 4`, `MaxStartups 10:30:60`, forwardings X11/agent/TCP off, `KbdInteractiveAuthentication no`, banner légale | `etc/ssh/sshd_config.d/{10-password-auth,20-hardening}.conf` |
+| Clés d'hôte SSH | **aucune dans l'ISO**, générées au premier boot / à chaque session live — uniques par machine | `etc/systemd/system/ssh-hostkeys.service`, hook 0630 |
+| Pare-feu | entrée DROP par défaut ; loopback, connexions établies, SSH limité à 3 nouvelles connexions/min, ICMP(v6), DHCP ; sortie libre | `etc/iptables/rules.v4`, `rules.v6` |
+| Mots de passe | longueur 12 min, 3 classes min, dictionnaire refusé, `maxrepeat 3`, `usercheck`, `enforcing` | `etc/security/pwquality.conf` |
+| Sessions | `umask 027`, pas de core dumps, `maxlogins 10`, bannières légales, cron restreint (`cron.allow` 0600) | `etc/profile.d/99-umask.sh`, `etc/security/limits.d/99-hardening.conf`, `etc/cron.allow`, `etc/issue{,.net}` |
+| Audit | identités (`passwd`/`shadow`/`group`…), sudoers, changements d'heure, modules noyau, connexions, montages | `etc/audit/rules.d/99-hardening.rules` |
+| Journaux | journald persistant (`/var/log/journal`) | `etc/systemd/journald.conf.d/99-persistent.conf` |
+| Mises à jour | security updates Debian automatiques (téléchargement + installation quotidiens) | `etc/apt/apt.conf.d/20auto-upgrades`, hook 0630 |
+| Heure | NTP via `systemd-timesyncd`, activé au boot — horodatage audit cohérent, TLS valide | `config/package-lists/security.list.chroot`, hook 0600 |
+| Docker | daemon **rootless** (unité utilisateur livrée par `/etc/skel`, linger, plages subuid/subgid), runtime `nvidia` par défaut, `DOCKER_HOST` exporté dans `.zshrc`, apparmor | hooks 0600/0610, `etc/skel/.config/systemd/user/docker.service`, `etc/skel/.config/docker/daemon.json`, `etc/docker/daemon.json` |
+| SNMP | `trap2sink` vers le collecteur (`snmp_trap_ip`, communauté `snmp_community`) ; snmpd n'écoute **que** en local — seuls les traps sortent | module `postinstall` → `etc/snmp/snmpd.conf` (cible) |
+| SMB | montage fstab (`_netdev`) + `/etc/smbcredentials` 0600, seulement si la case est cochée ; identifiants saisis à l'installation, rien en clair sur l'ISO | module `postinstall` (cible) |
+| Clefs SSH (install) | ed25519 générées à l'installation (root + utilisateur), publique déposée sur le partage SMB | module `postinstall` (cible) |
+| Openbox / lightdm | session unique, menu minimal (xterm, installer, quitter), greeter Yaru-magenta, **aucune connexion automatique** installée | `etc/skel/.config/openbox/{menu,rc}.xml` |
+| GRUB / Plymouth | délai 1 s installé (3 s sur l'ISO), `GRUB_DISTRIBUTOR="The Force"`, `quiet splash`, `gfxpayload=keep`, thèmes Debian | `etc/default/grub`, hooks 0520/0525/0560 |
+| Mémoire | zram zstd 50 % RAM priorité 100, `vm.swappiness=100`, earlyoom | `etc/default/zramswap`, `etc/sysctl.d/99-zram.conf`, hook 0510 |
+| Clavier / locale | fr AZERTY latin9 (console **et** X), `fr_FR.UTF-8`, fuseau Europe/Paris, horloge UTC | `etc/default/keyboard`, `etc/X11/xorg.conf.d/00-keyboard.conf`, hook 1030, module `hwclock` |
+| Comptes installés | shell zsh par défaut, groupes `sudo`/`cdrom`/`video`/`netdev`…, mot de passe root exigé, hostname `${prénom}-pc`, linger pour Docker rootless | `etc/default/useradd`, `etc/calamares/modules/users.conf`, module `postinstall` |

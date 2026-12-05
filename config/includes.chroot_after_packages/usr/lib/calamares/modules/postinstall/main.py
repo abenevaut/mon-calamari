@@ -19,6 +19,9 @@
 #       cas, la clef SSH publique est deposee sur le partage (smbclient)
 #   - clef ed25519 generee dans la cible (root + utilisateur du module
 #       "users" si connu)
+#   - linger systemd + cron.allow pour l'utilisateur cree par le module
+#       "users" : son daemon Docker rootless (unite utilisateur livree par
+#       /etc/skel) demarre au boot, comme "lisa" sur le live
 #
 # Login/mot de passe du nouvel utilisateur et mot de passe root : module
 # Calamares "users" (etc/calamares/modules/users.conf).
@@ -137,9 +140,13 @@ def set_snmp(root, cfg):
     if not trap_ip:
         libcalamares.utils.warn("postinstall: snmp_trap_ip vide, etape ignoree.")
         return
+    community = cfg.get("snmp_community", "public")
+    # snmpd n'ECOUTE QUE en local : seuls les traps sortent vers le collecteur
+    # (le pare-feu refuse deja l'entrant, on ne depend pas que de lui).
     write_target(root, "/etc/snmp/snmpd.conf",
                  "# Envoi des traps SNMP (logs) vers le collecteur.\n"
-                 "trap2sink %s public\n" % trap_ip)
+                 "agentAddress udp:127.0.0.1:161\n"
+                 "trap2sink %s %s\n" % (trap_ip, community))
     try:
         chroot(root, "systemctl", "enable", "snmpd.service")
     except subprocess.CalledProcessError:
@@ -163,6 +170,28 @@ def set_smb(root, smb):
         libcalamares.utils.debug("postinstall: montage auto au boot de //%s/%s." % (server, share))
     else:
         libcalamares.utils.debug("postinstall: montage auto du partage SMB desactive (case non cochee).")
+
+
+def set_user_services(root):
+    """Linger systemd + cron pour l'utilisateur cree par le module "users".
+
+    Sans linger, le gestionnaire systemd utilisateur ne demarre qu'a la
+    premiere ouverture de session : le daemon Docker rootless (unite livree
+    par /etc/skel) ne tournerait pas au boot. Meme mecanisme que le hook
+    0610 pour "lisa" (live). cron.allow (root + lisa dans l'image) est
+    reecrit : root + l'utilisateur reellement cree."""
+    username = libcalamares.globalstorage.value("username")
+    if not username:
+        libcalamares.utils.warn("postinstall: aucun utilisateur cree, linger/cron ignores.")
+        return
+    linger_dir = os.path.join(root, "var/lib/systemd/linger")
+    os.makedirs(linger_dir, exist_ok=True)
+    linger = os.path.join(linger_dir, username)
+    if not os.path.exists(linger):
+        with open(linger, "w"):
+            pass
+    write_target(root, "/etc/cron.allow", "root\n%s\n" % username, 0o600)
+    libcalamares.utils.debug("postinstall: linger + cron.allow pour %s." % username)
 
 
 def gen_ssh_key(root, comment):
@@ -213,6 +242,7 @@ def run():
     set_static_ip(root, cfg)
     set_snmp(root, cfg)
     set_smb(root, smb)
+    set_user_services(root)
 
     pub = gen_ssh_key(root, cfg.get("ssh_key_comment", "theForce-installe"))
     upload_key_to_smb(smb, pub)

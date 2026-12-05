@@ -7,6 +7,8 @@ iptables-persistent
 # - auditd : audit noyau + regles de base (etc/audit/rules.d/)
 # - libpam-pwquality : politique de mots de passe (etc/security/pwquality.conf)
 # - unattended-upgrades : mises a jour de securite automatiques
+# - systemd-timesyncd : heure NTP (horodatage audit/journaux, certificats TLS)
 auditd
 libpam-pwquality
 unattended-upgrades
+systemd-timesyncd

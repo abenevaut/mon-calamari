@@ -10,6 +10,7 @@
 # - journald persistant (/var/log/journal) sur le systeme installe
 # - services inutiles masques (bluetooth, avahi, cups, ctrl-alt-del)
 # - cron restreint via /etc/cron.allow (root et lisa seulement)
+# - cles d'hote SSH retirees de l'image (voir ssh-hostkeys.service)
 # =============================================================================
 set -e
 
@@ -21,6 +22,14 @@ mkdir -p /var/log/journal
 
 chmod 0600 /etc/cron.allow
 chown root:root /etc/cron.allow
+
+# Cles d'hote SSH : le postinst d'openssh-server les genere pendant le build ;
+# les laisser dans l'image les partagerait entre toutes les machines installees
+# depuis la meme ISO (publique) — quiconque a l'ISO connaitrait les cles du
+# serveur. ssh-hostkeys.service (active par le hook 0600) les regenere au
+# premier demarrage (systeme installe) ou a chaque session (live, overlay
+# ephemere).
+rm -f /etc/ssh/ssh_host_*
 
 # Services inutiles sur un serveur : masques s'ils existent.
 for svc in bluetooth.service avahi-daemon.service avahi-daemon.socket \

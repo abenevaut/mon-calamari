@@ -1,0 +1,23 @@
+# Generation des cles d'hote SSH au premier demarrage.
+#
+# L'ISO n'embarque AUCUNE cle d'hote : le postinst d'openssh-server les genere
+# au build, et le hook 0630 les supprime de l'image. Les laisser les
+# partagerait entre toutes les machines installees depuis la meme ISO —
+# quiconque possede l'ISO (publique) connaitrait alors les cles du serveur
+# de production (risque d'usurpation / MITM SSH).
+#
+# Cette unite regenere les cles manquantes avant ssh.service :
+# - systeme INSTALLE : au premier demarrage, puis plus jamais (condition) ;
+# - LIVE : a chaque session (l'overlay est ephemere, les cles ne persistent pas).
+[Unit]
+Description=Generation des cles d'hote SSH (premier demarrage)
+ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+Before=ssh.service sshd.socket
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

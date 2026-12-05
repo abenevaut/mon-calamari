@@ -4,6 +4,10 @@
 #
 # - ssh.service : serveur SSH (authentification par mot de passe, voir
 #   etc/ssh/sshd_config.d/10-password-auth.conf)
+# - ssh-hostkeys.service : regenere les cles d'hote SSH absentes de l'image
+#   (supprimees par le hook 0630) avant ssh.service — cles uniques par machine
+# - systemd-timesyncd.service : heure NTP (horodatage des journaux d'audit,
+#   validite des certificats TLS)
 # - netfilter-persistent.service : charge les règles iptables
 #   (etc/iptables/rules.v4 et rules.v6) à chaque démarrage
 # - Liens des scripts rootless de docker.io : sur Debian, ils vivent dans
@@ -13,6 +17,8 @@
 set -e
 
 systemctl enable ssh.service
+systemctl enable ssh-hostkeys.service
+systemctl enable systemd-timesyncd.service
 systemctl enable netfilter-persistent.service
 
 if [ -d /usr/share/docker.io/contrib ]; then
