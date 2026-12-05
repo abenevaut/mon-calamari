@@ -17,7 +17,8 @@ Emacs, Openbox, pilotes NVIDIA, Docker rootless avec GPU, sbx, accès distant SS
   (`nvidia-container-toolkit`)
 - **sbx** — CLI Docker Sandboxes ; mise à jour par `sudo docker-sandbox-update`
 - **nvidia** — pilotes propriétaires (`nvidia-driver`, `nvidia-smi`), module
-  noyau compilé par DKMS
+  noyau compilé par DKMS ; `nvidia-container-toolkit` via le dépôt apt
+  officiel NVIDIA (absent de Debian)
 - **openbox** + lightdm — interface graphique minimale (pas de bureau complet)
 - **openssh-server**, **iptables**, **snmpd**, **calamares** (installateur)
 
@@ -45,7 +46,7 @@ Emacs, Openbox, pilotes NVIDIA, Docker rootless avec GPU, sbx, accès distant SS
 | Sujet | Réglage |
 |---|---|
 | **NTP** | `systemd-timesyncd` : serveur `ntp.univ-angers.fr`, pool NTP français (`fr.pool.ntp.org`) en repli (`etc/systemd/timesyncd.conf.d/99-ntp.conf`) |
-| **Sources APT** | miroir Debian de l'université de Pau (`ftp.univ-pau.fr`), `security.debian.org` pour les mises à jour de sécurité (`config/bootstrap`) |
+| **Sources APT** | miroir Debian de l'université de Pau (`ftp.univ-pau.fr`), `security.debian.org` pour les mises à jour de sécurité (`config/bootstrap`) ; dépôt apt officiel NVIDIA pour `nvidia-container-toolkit` (`config/archives/`), conservé sur le système installé ; clé GPG NVIDIA téléchargée au build et vérifiée par empreinte épinglée (`auto/config`), jamais stockée dans le dépôt |
 | **Docker** | daemon rootless **par compte utilisateur** (unité systemd et `daemon.json` livrés par `/etc/skel`), démarre au boot sans session ouverte (linger), runtime `nvidia` par défaut |
 | **sbx** | CLI installée au build depuis les releases GitHub de `docker/sbx-releases` ; `sudo docker-sandbox-update` retélécharge la dernière version |
 | **SNMP** | à l'installation, un dialogue Calamares propose d'envoyer les logs vers `192.168.1.4` (port standard 162) ou de désactiver l'envoi (pc portable) ; le service `snmp-log-forward` transmet tout le journal système (logs des services), en plus des événements natifs de `snmpd` ; snmpd n'écoute qu'en local |
@@ -63,7 +64,7 @@ internet ; il produit `theForce-amd64.hybrid.iso`.
 ### Sur Debian/Ubuntu
 
 ```bash
-sudo apt install live-build debootstrap
+sudo apt install live-build debootstrap wget gnupg ca-certificates
 ./clean.sh      # optionnel : repartir de zéro — supprime AUSSI l'ISO produite
 ./build.sh      # produit theForce-amd64.hybrid.iso, journal dans build.log
 ./run-qemu.sh --uefi   # tester
@@ -74,7 +75,7 @@ sudo apt install live-build debootstrap
 ```bash
 sudo podman run --rm -it --privileged -v "$PWD":/work -w /work debian:trixie bash
 # --- dans le conteneur ---
-apt update && apt install -y live-build debootstrap
+apt update && apt install -y live-build debootstrap wget gnupg ca-certificates
 ./clean.sh && ./build.sh
 ```
 

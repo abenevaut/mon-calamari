@@ -5,3 +5,8 @@ gcc
 make
 nvidia-driver
 nvidia-smi
+# NVIDIA Container Toolkit : expose le GPU aux conteneurs Docker rootless
+# (runtime nvidia). Absent de Debian trixie : provient du dépôt apt
+# officiel NVIDIA déclaré dans config/archives/nvidia.list (clé GPG
+# téléchargée et vérifiée au build par auto/config).
+nvidia-container-toolkit

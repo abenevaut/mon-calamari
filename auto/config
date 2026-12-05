@@ -16,6 +16,47 @@ set -e
 # bureau live), qui clone le squashfs. Embarquer le d-i ajouterait ~520 Mo
 # inutiles (noyaux/initrd du d-i + pool .deb hors-ligne) ; d'où --debian-installer
 # none.
+#
+# ca-certificates doit exister dans le chroot AVANT l'étape « chroot archives »
+# de live-build : le dépôt NVIDIA (config/archives/nvidia.list) est en HTTPS et
+# « apt update » échouerait sur la vérification TLS. Le paquet est en priorité
+# « standard », donc absent du chroot debootstrapé (required + important) ;
+# on l'inclut dès le bootstrap.
+#
+# Clé GPG du dépôt NVIDIA : NON stockée dans le dépôt Git. Elle est téléchargée
+# ici, à chaque build, depuis l'URL officielle, puis vérifiée contre
+# l'empreinte épinglée ci-dessous (clé primaire « NVIDIA CORPORATION
+# (Open Source Projects) », 2017). TLS + empreinte épinglée : le contenu servi
+# n'est jamais accepté les yeux fermés.
+NVIDIA_KEY_URL="https://nvidia.github.io/libnvidia-container/gpgkey"
+NVIDIA_KEY_FPR="C95B321B61E88C1809C4F759DDCAE044F796ECB0"
+NVIDIA_KEY_FILE="config/archives/nvidia.key"
+
+command -v wget >/dev/null 2>&1 || {
+    echo "ERREUR : wget est requis pour télécharger la clé GPG NVIDIA (paquet wget)." >&2
+    exit 1
+}
+command -v gpg >/dev/null 2>&1 || {
+    echo "ERREUR : gpg est requis pour vérifier la clé GPG NVIDIA (paquet gnupg)." >&2
+    exit 1
+}
+
+mkdir -p config/archives
+if ! wget --quiet --timeout=30 --output-document="${NVIDIA_KEY_FILE}.new" "${NVIDIA_KEY_URL}"; then
+    rm -f "${NVIDIA_KEY_FILE}.new"
+    echo "ERREUR : téléchargement impossible : ${NVIDIA_KEY_URL}" >&2
+    exit 1
+fi
+
+FPR="$(gpg --show-keys --with-colons "${NVIDIA_KEY_FILE}.new" 2>/dev/null | awk -F: '/^fpr:/ { print $10; exit }')"
+if [ "${FPR}" != "${NVIDIA_KEY_FPR}" ]; then
+    rm -f "${NVIDIA_KEY_FILE}.new"
+    echo "ERREUR : empreinte de la clé NVIDIA inattendue (attendu : ${NVIDIA_KEY_FPR}, obtenu : ${FPR:-aucune})" >&2
+    exit 1
+fi
+
+mv -f "${NVIDIA_KEY_FILE}.new" "${NVIDIA_KEY_FILE}"
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
@@ -23,6 +64,7 @@ lb config noauto \
     --archive-areas "main contrib non-free non-free-firmware" \
     --firmware-chroot false \
     --debian-installer none \
+    --debootstrap-options "--include=ca-certificates" \
     --mirror-bootstrap "http://ftp.univ-pau.fr/debian/" \
     --mirror-chroot "http://ftp.univ-pau.fr/debian/" \
     --mirror-binary "http://ftp.univ-pau.fr/debian/" \

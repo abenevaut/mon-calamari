@@ -1,16 +1,18 @@
 # Docker (paquet Debian) + prérequis du mode rootless :
 # - uidmap : newuidmap/newgidmap (setuid) indispensables à RootlessKit
 # - dbus-user-session : bus D-Bus de session requis par systemd --user
-# - slirp4netns / pasta : réseau des conteneurs rootless
+# - slirp4netns / passt : réseau des conteneurs rootless
+#   (le binaire « pasta » est fourni par le paquet « passt »)
 # - rootlesskit : lance dockerd dans un espace de noms utilisateur
 # - apparmor : confinement des conteneurs
+# NVIDIA Container Toolkit : absent de Debian, il est installé via le
+# dépôt apt officiel NVIDIA — voir nvidia.list.chroot et config/archives/.
 docker.io
 rootlesskit
-nvidia-container-toolkit
 uidmap
 dbus-user-session
 slirp4netns
-pasta
+passt
 apparmor
 # Téléchargement HTTPS de la dernière release Docker Sandboxes (sbx)
 ca-certificates

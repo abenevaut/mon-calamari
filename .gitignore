@@ -26,6 +26,10 @@ config/chroot
 config/common
 config/source
 
+# Clé GPG du dépôt NVIDIA : téléchargée et vérifiée par auto/config à chaque
+# build (empreinte épinglée dans auto/config), jamais stockée dans le dépôt.
+config/archives/nvidia.key
+
 # Hooks par défaut de live-build : liens recréés à chaque build vers
 # /usr/share/live/build/hooks/, à ne PAS versionner.
 # On ignore le CONTENU des dossiers (/*) pour pouvoir ré-inclure nos propres
