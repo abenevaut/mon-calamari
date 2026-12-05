@@ -8,7 +8,7 @@ openbox
 # Terminal de secours (openbox n'en fournit pas).
 xterm
 dbus-x11
-# Requis par l'icône « Installer Kiddux » (Calamares l'ajoute via « xdg-user-dir »).
+# Requis par l'icône « Installer The Force » (Calamares l'ajoute via « xdg-user-dir »).
 xdg-user-dirs
 lightdm
 lightdm-gtk-greeter

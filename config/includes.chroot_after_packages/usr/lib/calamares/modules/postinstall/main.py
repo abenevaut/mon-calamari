@@ -214,7 +214,7 @@ def run():
     set_snmp(root, cfg)
     set_smb(root, smb)
 
-    pub = gen_ssh_key(root, cfg.get("ssh_key_comment", "kiddux-installe"))
+    pub = gen_ssh_key(root, cfg.get("ssh_key_comment", "theForce-installe"))
     upload_key_to_smb(smb, pub)
 
     return None

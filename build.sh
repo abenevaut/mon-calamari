@@ -1,6 +1,6 @@
 #!/bin/sh
 # -----------------------------------------------------------------------------
-# Construit l'image ISO Kiddux (kiddux-amd64.hybrid.iso).
+# Construit l'image ISO The Force (theForce-amd64.hybrid.iso).
 #
 # « lb build » télécharge les paquets Debian et assemble le système ;
 # cela nécessite les droits root et une connexion internet.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-# run-qemu.sh — lance Kiddux dans QEMU avec le son activé.
+# run-qemu.sh — lance The Force dans QEMU avec le son activé.
 #
 # QEMU n'émule aucune carte son par défaut : on ajoute ici une carte Intel HDA
 # (reconnue nativement par Linux) reliée au serveur audio de l'hôte (PipeWire,
@@ -33,7 +33,7 @@
 # =============================================================================
 set -e
 
-ISO="kiddux-amd64.hybrid.iso"
+ISO="theForce-amd64.hybrid.iso"
 DISK="kids-test.qcow2"
 INSTALL=0
 INSTALLED=0

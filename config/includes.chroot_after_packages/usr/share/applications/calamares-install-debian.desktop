@@ -1,16 +1,16 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Installer Kiddux
-Name[fr]=Installer Kiddux
-Name[en]=Install Kiddux
+Name=Installer The Force
+Name[fr]=Installer The Force
+Name[en]=Install The Force
 GenericName=Installateur Calamares
 GenericName[en]=Calamares Installer
-Comment=Installer Kiddux de manière permanente sur le disque dur
-Comment[en]=Install Kiddux permanently to your hard disk
+Comment=Installer The Force de manière permanente sur le disque dur
+Comment[en]=Install The Force permanently to your hard disk
 Exec=calamares-install-debian
-Keywords=calamares;system;install;installer;kiddux;debian;
-Keywords[fr]=calamares;système;installer;installateur;kiddux;debian;
+Keywords=calamares;system;install;installer;theForce;debian;
+Keywords[fr]=calamares;système;installer;installateur;theForce;debian;
 Icon=install-debian
 Terminal=false
 Categories=Qt;System;

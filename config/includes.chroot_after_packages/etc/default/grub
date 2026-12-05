@@ -4,7 +4,7 @@
 # créent pas ce fichier ; on le fournit donc nous-mêmes. À l'installation, le
 # module « grubcfg » de Calamares le relit (overwrite=false) : il conserve ces
 # valeurs, ajoute automatiquement « splash » (Plymouth présent) et règle
-# GRUB_DISTRIBUTOR sur « Kiddux » (bootloaderEntryName du branding).
+# GRUB_DISTRIBUTOR sur « The Force » (bootloaderEntryName du branding).
 #
 # GRUB_GFXPAYLOAD_LINUX=keep : conserve le framebuffer graphique de GRUB pour
 # le noyau. Sans lui, GRUB repasse le firmware en mode TEXTE au chargement du
@@ -17,7 +17,7 @@
 
 GRUB_DEFAULT=0
 GRUB_TIMEOUT=1
-GRUB_DISTRIBUTOR="Kiddux"
+GRUB_DISTRIBUTOR="The Force"
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 GRUB_CMDLINE_LINUX=""
 

@@ -5,7 +5,7 @@
     <item label="Terminal (xterm)">
       <action name="Execute"><command>xterm</command></action>
     </item>
-    <item label="Installer Kiddux">
+    <item label="Installer The Force">
       <action name="Execute"><command>calamares-install-debian</command></action>
     </item>
     <separator/>

@@ -1,5 +1,5 @@
 #!/bin/sh
-# add-calamares-desktop-icon — pose l'icône « Installer Kiddux » sur le bureau
+# add-calamares-desktop-icon — pose l'icône « Installer The Force » sur le bureau
 # de la session live (lancé à l'ouverture de session par
 # /etc/xdg/autostart/calamares-desktop-icon.desktop, fourni par
 # calamares-settings-debian).

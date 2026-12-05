@@ -1,5 +1,5 @@
 ---
-# Branding Calamares pour Kiddux (surcharge le branding « debian » fourni par
+# Branding Calamares pour The Force (surcharge le branding « debian » fourni par
 # calamares-settings-debian ; settings.conf pointe déjà « branding: debian »).
 # productLogo/productIcon = l'icône du projet (debian-logo.png = icon.png 256px).
 componentName:   debian
@@ -9,13 +9,13 @@ windowSize: 800px,580px
 windowPlacement: center
 
 strings:
-    productName:         Kiddux
-    shortProductName:    Kiddux
+    productName:         The Force
+    shortProductName:    The Force
     version:             13
     shortVersion:        13
-    versionedName:       Kiddux
-    shortVersionedName:  Kiddux
-    bootloaderEntryName: Kiddux
+    versionedName:       The Force
+    shortVersionedName:  The Force
+    bootloaderEntryName: The Force
     productUrl:          https://github.com/ElenaFri/debian-minimal-kids
     supportUrl:          https://github.com/ElenaFri/debian-minimal-kids/issues
     knownIssuesUrl:      https://github.com/ElenaFri/debian-minimal-kids/issues

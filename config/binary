@@ -71,16 +71,16 @@ LB_HDD_SIZE="auto"
 LB_HDD_PARTITION_START=""
 
 # Set iso author
-LB_ISO_APPLICATION="Kiddux"
+LB_ISO_APPLICATION="The Force"
 
 # Set iso preparer
 LB_ISO_PREPARER="live-build @LB_VERSION@; https://salsa.debian.org/live-team/live-build"
 
 # Set iso publisher
-LB_ISO_PUBLISHER="Kiddux project"
+LB_ISO_PUBLISHER="The Force project"
 
 # Set iso volume (max 32 chars)
-LB_ISO_VOLUME="Kiddux"
+LB_ISO_VOLUME="The Force"
 
 # Set jffs2 eraseblock size
 LB_JFFS2_ERASEBLOCK=""

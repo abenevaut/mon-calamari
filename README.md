@@ -1,4 +1,8 @@
-# Kiddux
+# The Force
+
+> "*The Force [...] It's an energy field created by all living things. It surrounds us and penetrates us; it binds the galaxy together.*"
+>
+> ―Obi-Wan Kenobi, to Luke Skywalker
 
 Système GNU/Linux minimaliste basé sur Debian 13 « trixie », orienté serveur :
 gestionnaire de fenêtres Openbox, Emacs, pilotes NVIDIA, Docker en rootless avec
@@ -19,7 +23,7 @@ graphique uniquement le gestionnaire de fenêtres Openbox et KeePassXC
 
 - PC 64 bits (amd64), BIOS ou UEFI avec Secure Boot ; ~2 Gio de RAM.
 - Démarrage clé USB (image hybride) ou DVD. Essayer le mode live avant
-  d'installer ; installation permanente via l'icône « Installer Kiddux » (Calamares).
+  d'installer ; installation permanente via l'icône « Installer The Force » (Calamares).
 - Non pris en charge : 32 bits, ARM (Raspberry Pi, Mac Apple Silicon) ; le
   matériel très récent et les anciennes puces WiFi Broadcom (b43) peuvent
   manquer de pilote.
@@ -57,11 +61,11 @@ exit
 ```
 
 L'ISO produite appartient à root (build rootful) : au besoin,
-`sudo chown $USER kiddux-amd64.hybrid.iso`. Puis, de retour sur
+`sudo chown $USER theForce-amd64.hybrid.iso`. Puis, de retour sur
 l'hôte, tester avec QEMU (`./run-qemu.sh --uefi`). Ne pas lancer `./clean.sh`
 entre le build et le test : `lb clean` supprime les artefacts, **ISO comprise**.
 
-Résultat : `kiddux-amd64.hybrid.iso`. Au démarrage du **live**, Openbox
+Résultat : `theForce-amd64.hybrid.iso`. Au démarrage du **live**, Openbox
 s'ouvre en session automatique (`lisa` sur `kids-pc`, autologin posé par
 live-config), en français. Sur le **système installé** (focus serveur), il n'y a
 PAS de connexion automatique (voir `users.conf`) : lightdm affiche son écran
@@ -101,7 +105,7 @@ sudo dnf install qemu-system-x86 edk2-ovmf    # Fedora
 Commande équivalente, sur une seule ligne :
 
 ```bash
-qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -cdrom kiddux-amd64.hybrid.iso -boot d -audiodev pipewire,id=snd0 -device ich9-intel-hda -device hda-duplex,audiodev=snd0
+qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -cdrom theForce-amd64.hybrid.iso -boot d -audiodev pipewire,id=snd0 -device ich9-intel-hda -device hda-duplex,audiodev=snd0
 ```
 
 ### Le son dans QEMU (openSUSE : paquet à installer)
@@ -152,7 +156,7 @@ installé.
   `users.conf` — lightdm affiche son écran de connexion et Openbox ne
   s'ouvre qu'après une connexion manuelle (aucun lancement automatique au
   boot d'un PC).
-- Menu (clic droit) : `menu.xml` minimal — xterm, « Installer Kiddux »
+- Menu (clic droit) : `menu.xml` minimal — xterm, « Installer The Force »
   (Calamares), quitter la session.
 - `rc.xml` minimal (focus, placement).
 - Thème GTK Yaru-magenta pour le greeter lightdm (seule interface graphique
@@ -169,7 +173,7 @@ installé.
   `etc/initramfs-tools/modules` force le chargement immédiat des pilotes
   d'affichage de VM (`bochs`/`virtio-gpu`/`qxl`/`vmwgfx`) ; sur matériel réel,
   udev charge le bon pilote (i915/amdgpu…) dès l'initramfs.
-- Lanceur « Installer Kiddux » : également proposé dans le menu Openbox
+- Lanceur « Installer The Force » : également proposé dans le menu Openbox
   (`calamares-install-debian`) ; `usr/bin/add-calamares-desktop-icon` continue
   de poser le `.desktop` dans `~/Bureau` (sans effet visuel sous Openbox).
 
@@ -284,7 +288,7 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 |--------|------|
 | `auto/config` | Options `lb config` figées |
 | `config/package-lists/*.list.chroot` | Paquets : live, locale FR, bureau, applications, NVIDIA, Docker, sécurité (ssh/iptables), installateur Calamares |
-| `config/includes.chroot_after_packages/etc/calamares/` | Branding Kiddux et réglages de l'installateur Calamares |
+| `config/includes.chroot_after_packages/etc/calamares/` | Branding The Force et réglages de l'installateur Calamares |
 | `config/hooks/normal/0510-performance.hook.chroot` | zram, earlyoom ; services inutiles masqués |
 | `config/hooks/normal/0600-services.hook.chroot` | Active ssh + netfilter-persistent ; liens des scripts rootless de docker.io |
 | `config/hooks/normal/0610-docker-rootless.hook.chroot` | Linger + subuid/subgid pour `lisa` (Docker rootless) |
@@ -307,5 +311,5 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
 | Utilisateur / machine | `lisa` / `kids-pc` |
 
 Définis dans `auto/config`. Installation sur disque via Calamares (icône
-« Installer Kiddux », proposé dans le menu Openbox du live) ; le système installé hérite du
+« Installer The Force », proposé dans le menu Openbox du live) ; le système installé hérite du
 français, du clavier AZERTY et du splash Plymouth.
