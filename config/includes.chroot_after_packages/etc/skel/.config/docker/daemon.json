@@ -5,5 +5,9 @@
       "path": "/usr/bin/nvidia-container-runtime",
       "runtimeArgs": []
     }
-  }
+  },
+  "experimental": false,
+  "registry-mirrors": [
+    "https://docker-mirror.abenevaut.intranet"
+  ]
 }

@@ -4,12 +4,12 @@
 # /etc/xdg/autostart/calamares-desktop-icon.desktop, fourni par
 # calamares-settings-debian).
 #
-# Remplace le script du même nom de calamares-settings-debian, qui copie bien le
-# lanceur dans « $(xdg-user-dir DESKTOP) » (~/Bureau en français) mais le déclare
-# ensuite « de confiance » avec un chemin codé en dur (~/Desktop/...). Ce fichier
-# n'existant pas, le marquage échoue et XFCE affiche, au clic, l'alerte
-# « lanceur d'application dans un emplacement non sécurisé ».
-# Ici, on utilise partout le même chemin, déterminé une seule fois.
+# Remplace le script du même nom de calamares-settings-debian : le script
+# d'origine marque le lanceur « de confiance » avec un chemin codé en dur
+# (~/Desktop/...), inexistant sur une session en français (~/Bureau). Ici on
+# utilise partout le même chemin, déterminé une seule fois ; le marquage de
+# confiance propre à XFCE (métadonnées GIO xfce-exe-checksum) est inutile sous
+# Openbox et n'est pas repris.
 
 LAUNCHER=calamares-install-debian.desktop
 
@@ -26,17 +26,7 @@ mkdir -p "$DESKTOP"
 
 cp "/usr/share/applications/$LAUNCHER" "$TARGET"
 
-# XFCE refuse de lancer un .desktop non exécutable...
 chmod +x "$TARGET"
-
-# ... et exige en plus qu'il soit déclaré de confiance : métadonnée GIO
-# « trusted » + somme SHA-256 du fichier (vérifiée par Thunar/xfdesktop).
-# Cette somme doit être calculée en dernier, une fois le fichier définitif.
-gio set --type=string "$TARGET" metadata::trusted true
-gio set --type=string "$TARGET" metadata::xfce-exe-checksum \
-    "$(sha256sum "$TARGET" | cut -f1 -d' ')"
-# Force xfdesktop à relire l'icône avec ses nouvelles métadonnées.
-touch "$TARGET"
 
 # Précharge Calamares et ses bibliothèques pendant les cycles disque
 # inutilisés, pour qu'il démarre plus vite au premier clic.

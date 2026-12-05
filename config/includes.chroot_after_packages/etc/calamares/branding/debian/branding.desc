@@ -1,7 +1,6 @@
 ---
 # Branding Calamares pour The Force (surcharge le branding « debian » fourni par
 # calamares-settings-debian ; settings.conf pointe déjà « branding: debian »).
-# productLogo/productIcon = l'icône du projet (debian-logo.png = icon.png 256px).
 componentName:   debian
 welcomeStyleCalamares: true
 windowExpanding: normal
@@ -25,14 +24,10 @@ strings:
 sidebar: widget
 navigation: widget
 
-images:
-    productLogo:         "debian-logo.png"
-    productIcon:         "debian-logo.png"
-
 slideshow:               "show.qml"
 
 style:
-   # Barre latérale prune/magenta, assortie au thème Yaru-magenta et à l'icône.
+   # Barre latérale prune/magenta, assortie au thème Yaru-magenta.
    SidebarBackground:    "#6e1b4b"
    SidebarText:          "#FFFFFF"
    SidebarTextCurrent:   "#FFFFFF"

@@ -25,3 +25,6 @@
 
 # --- Tentatives d'acces au noyau ---
 -a always,exit -F arch=b64 -S mount -S umount2 -k mount
+
+# --- Executions de commandes (piste d'audit complete, R33/securix) ---
+-a exit,always -F arch=b64 -S execve -k exec

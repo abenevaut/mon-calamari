@@ -25,7 +25,7 @@ lb config noauto \
     --debian-installer none \
     --chroot-squashfs-compression-type zstd \
     --chroot-squashfs-compression-level 22 \
-    --bootappend-live "boot=live components quiet splash live-config.username=celia live-config.user-fullname=Célia live-config.hostname=kids-pc live-config.locales=fr_FR.UTF-8 live-config.keyboard-layouts=fr live-config.timezone=Europe/Paris pti=on slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1" \
+    --bootappend-live "boot=live components quiet splash live-config.username=celia live-config.user-fullname=Célia live-config.hostname=kids-pc live-config.locales=fr_FR.UTF-8 live-config.keyboard-layouts=fr live-config.timezone=Europe/Paris pti=on slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 spectre_v2=on spec_store_bypass_disable=seccomp slub_debug=FZP l1tf=full,force mce=0 mds=full rng_core.default_quality=500" \
     --image-name "theForce" \
     --iso-application "The Force" \
     --iso-volume "The Force" \

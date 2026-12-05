@@ -1,0 +1,18 @@
+[Unit]
+# Pont journal -> collecteur SNMP : chaque entree du journal systeme (logs de
+# tous les services) part en un trap vers le collecteur declare dans
+# /etc/snmp/snmpd.conf (voir snmp-log-forward). Active a l'installation par le
+# module Calamares « postinstall » si l'envoi a ete confirme au dialogue ;
+# reste desactive sinon (live, pc portable, ...).
+Description=Envoi du journal systeme au collecteur SNMP
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/snmp-log-forward
+# journalctl -f peut s'arreter (redemarrage de journald...) : on reprend
+# toujours la suite, sans rejouer l'historique (-n 0 cote script).
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

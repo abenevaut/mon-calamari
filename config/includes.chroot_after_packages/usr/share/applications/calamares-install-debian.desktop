@@ -11,7 +11,6 @@ Comment[en]=Install The Force permanently to your hard disk
 Exec=calamares-install-debian
 Keywords=calamares;system;install;installer;theForce;debian;
 Keywords[fr]=calamares;système;installer;installateur;theForce;debian;
-Icon=install-debian
 Terminal=false
 Categories=Qt;System;
 StartupWMClass=calamares

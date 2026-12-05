@@ -1,0 +1,87 @@
+# ==============================================================================
+# Construction de l'ISO The Force et attachement du resultat au run.
+#
+# - Runner Ubuntu (famille Debian) : recette « Sur Debian/Ubuntu » du README,
+#   live-build + debootstrap via apt.
+# - L'ISO produite et sa somme SHA-256 sont attachees au run (artefact
+#   telechargeable depuis l'onglet Actions) ; le journal build.log est
+#   attache en cas d'echec.
+# - Ne tourne que sur push main ou a la demande : le build dure de longues
+#   minutes (squashfs zstd niveau 22).
+# ==============================================================================
+
+name: Construction ISO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ISO: theForce-amd64.hybrid.iso
+
+# Un seul build a la fois par branche : les runs depasses sont annules.
+concurrency:
+  group: build-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: live-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Liberer de l'espace disque
+        # Le chroot + le cache + l'ISO demandent ~10 Go : on retire les
+        # grosses dependances preinstallees inutilement occupees du runner.
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/share/powershell /usr/local/graalvm 2>/dev/null || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h /
+
+      - name: Installer live-build
+        run: |
+          sudo apt-get update
+          # live-build + debootstrap : la recette du README. Les paquets
+          # suivants sont normalement tires par ses Recommandations (outils
+          # d'emorcage BIOS/UEFI) : on les explicite par surete.
+          sudo apt-get install -y live-build debootstrap \
+            xorriso syslinux-common grub-pc-bin grub-efi-amd64-bin
+
+      - name: Construire l'ISO
+        run: |
+          ./clean.sh
+          ./build.sh
+          # Garde-fou : sous /bin/sh, « lb build 2>&1 | tee » masque le code de
+          # retour de lb build (le tube rend celui de tee, toujours 0) — la
+          # presence de l'ISO reste le verdict reel du build.
+          test -s "$ISO"
+
+      - name: Somme de controle SHA-256
+        run: sha256sum "$ISO" | tee SHA256SUMS.txt
+
+      - name: Attacher l'ISO au run
+        uses: actions/upload-artifact@v4
+        with:
+          name: theForce-amd64-hybrid-iso
+          path: |
+            theForce-amd64.hybrid.iso
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attacher le journal de build en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: warn

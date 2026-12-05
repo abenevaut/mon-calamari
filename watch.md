@@ -1,0 +1,11 @@
+Durcissement aligné sur securix, appliqué et vérifié. Récapitulatif de ce que j'ai comparé et changé :
+
+**Adopté de securix** (règles ANSSI R8/R9/R12/R14/R33 de `modules/anssi/`) :
+- **Ligne noyau** (R8) : ajout de `spectre_v2=on`, `spec_store_bypass_disable=seccomp`, `slub_debug=FZP`, `l1tf=full,force`, `mce=0`, `mds=full` et `rng_core.default_quality=500` aux `init_on_alloc/free`, `pti`, `slab_nomerge`, `page_alloc.shuffle` existants. `page_poison=on` de securix n'est pas repris : `init_on_free=1` le couvre déjà (le noyau donne la priorité à l'un sur l'autre).
+- **Découverte importante** : le système **installé** n'avait **aucun** de ces paramètres (seulement `quiet splash`) — seul le live en avait. Corrigé via `GRUB_CMDLINE_LINUX` dans `/etc/default/grub`, qui couvre aussi les entrées recovery (contrairement à `_DEFAULT`). Les trois emplacements (`auto/config`, `config/binary`, `/etc/default/grub`) sont identiques — vérifié par grep.
+- **Sysctl** (R9/R12/R14) : `sysrq=0`, `panic_on_oops=1`, bornage perf, `pid_max`, `fs.suid_dumpable=0`, `ip_forward=0`, `tcp_rfc1337=1`, ARP strict (`arp_filter`, `arp_ignore`, `drop_gratuitous_arp`), `route_localnet`, `accept_local`, `shared_media`, ports éphémères. Aucun doublon de clé (vérifié).
+- **Audit** (R33) : règle `execve` ajoutée (piste complète des commandes exécutées) + nouveau `etc/audit/auditd.conf` : rotation 10 × 100 Mo, alerte syslog à 10 % d'espace, suspension à 5 % (pas d'agent mail, contrairement à securix qui envoie un courriel).
+
+**Écarts assumés, documentés dans les fichiers** : R10 (`modules_disabled`) refusé — le module NVIDIA DKMS doit se charger au boot ; R13 refusé — IPv6 est maintenu et durci plutôt que coupé ; SMT conservé (votre choix, `mds=full` sans `nosmt`) ; ajout maison `kernel.panic=10` (reboot automatique après panique, machine gérée à distance).
+
+À valider sur un vrai build : le démarrage avec `l1tf=full,force` + `slub_debug=FZP` (léger surcoût CPU) et le volume d'audit `execve` (borné par la rotation). Je n'ai pas pu démarrer la machine ici — vérification syntaxique et cohérence uniquement.

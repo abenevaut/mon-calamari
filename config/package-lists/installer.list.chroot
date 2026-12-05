@@ -13,11 +13,14 @@ grub-efi-amd64-bin
 efibootmgr
 
 # Utilises par le module job Calamares "postinstall" (usr/lib/calamares/modules/postinstall) :
-# - snmpd : envoi des traps (logs) vers le collecteur SNMP (snmp_trap_ip)
+# - snmpd : evenements natifs (traps) vers le collecteur SNMP (snmp_trap_ip)
+# - snmp : CLI snmptrap, employee par snmp-log-forward pour transmettre tout
+#   le journal systeme (logs des services) au collecteur, entree par entree
 # - cifs-utils / smbclient : montage SMB au boot (module postinstall)
 # - openssh-client : ssh / ssh-keygen pour les utilisateurs — AUCUNE clef
 #   n'est generee a l'installation, chacun cree la sienne
 snmpd
+snmp
 cifs-utils
 smbclient
 openssh-client

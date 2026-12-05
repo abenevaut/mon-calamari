@@ -12,8 +12,11 @@
 # Etapes :
 #   - static_ip / static_prefix / static_gateway / dns_servers :
 #       profil NetworkManager StaticLAN.nmconnection dans la cible
-#   - snmp_trap_ip : snmpd de la cible envoie ses traps (logs) vers ce
-#       collecteur (trap2sink), service active
+#   - snmp_trap_ip : CONFIRMATION INTERACTIVE (zenity) a l'installation.
+#       Oui : snmpd envoie ses evenements natifs (trap2sink, port standard
+#       162) ET le service snmp-log-forward transmet tout le journal
+#       systeme (logs des services), entree par entree, en traps vers le
+#       collecteur. Non : les deux services restent desactives (pc portable).
 #   - SMB : si la case est cochee, //serveur/partage monte au boot
 #       (fstab + /etc/smbcredentials 0600 dans la cible)
 #   - linger systemd + cron.allow pour l'utilisateur cree par le module
@@ -105,6 +108,38 @@ def prompt_smb(cfg):
     }
 
 
+def prompt_snmp(cfg):
+    """Question interactive : envoyer les logs au collecteur SNMP snmp_trap_ip ?
+    « Non » desactive l'envoi (cas du pc portable, hors du reseau du collecteur) ;
+    « Oui » confirme l'envoi vers snmp_trap_ip, port standard 162. Si zenity
+    est indisponible, repli sur la conf : snmp_trap_ip renseignee = envoi."""
+    trap_ip = cfg.get("snmp_trap_ip", "")
+    if not trap_ip:
+        return False
+    port = cfg.get("snmp_trap_port", "162")
+    try:
+        rc = subprocess.call([
+            "zenity", "--question", "--width=520",
+            "--title=Supervision SNMP",
+            "--text=Envoyer les logs de la machine vers le serveur SNMP "
+            "%s (port %s) ?\n\n"
+            "Répondez Non pour un ordinateur portable : il quitterait le "
+            "réseau du serveur de collecte." % (trap_ip, port),
+            "--ok-label=Oui, envoyer les logs",
+            "--cancel-label=Non, désactiver l'envoi",
+        ], stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        libcalamares.utils.warn("postinstall: zenity indisponible, repli sur postinstall.conf.")
+        return True
+    if rc == 0:
+        return True
+    if rc == 1:
+        return False
+    # Fermeture du dialogue sans reponse (Echap...) : repli sur la conf.
+    libcalamares.utils.warn("postinstall: reponse SNMP inconnue, repli sur postinstall.conf.")
+    return True
+
+
 def set_static_ip(root, cfg):
     ip = cfg.get("static_ip", "")
     prefix = cfg.get("static_prefix", "")
@@ -135,23 +170,44 @@ def set_static_ip(root, cfg):
     libcalamares.utils.debug("postinstall: IP statique %s ecrite dans la cible." % address)
 
 
-def set_snmp(root, cfg):
+def set_snmp(root, cfg, enabled):
+    """Active ou desactive l'envoi des logs vers le collecteur SNMP, selon la
+    reponse au dialogue. snmpd emet ses evenements natifs ; le service
+    snmp-log-forward (livre par l'image) transmet en plus tout le journal
+    systeme, entree par entree. Tous deux lisent /etc/snmp/snmpd.conf."""
+    snmp_units = ("snmpd.service", "snmp-log-forward.service")
+    if not enabled:
+        # snmpd est actif par defaut dans l'image (paquet Debian) : le couper
+        # explicitement dans la cible — cas du pc portable.
+        for unit in snmp_units:
+            try:
+                chroot(root, "systemctl", "disable", unit)
+            except subprocess.CalledProcessError:
+                libcalamares.utils.warn("postinstall: desactivation de %s en echec." % unit)
+        libcalamares.utils.debug("postinstall: envoi des logs SNMP desactive (pc portable ?).")
+        return
     trap_ip = cfg.get("snmp_trap_ip", "")
     if not trap_ip:
         libcalamares.utils.warn("postinstall: snmp_trap_ip vide, etape ignoree.")
         return
     community = cfg.get("snmp_community", "public")
+    port = cfg.get("snmp_trap_port", "162")
     # snmpd n'ECOUTE QUE en local : seuls les traps sortent vers le collecteur
     # (le pare-feu refuse deja l'entrant, on ne depend pas que de lui).
+    # La ligne trap2sink est la source commune de snmpd et du pont
+    # snmp-log-forward, qui la relit pour ip/communaute/port.
     write_target(root, "/etc/snmp/snmpd.conf",
-                 "# Envoi des traps SNMP (logs) vers le collecteur.\n"
+                 "# Envoi des traps vers le collecteur (relu par snmp-log-forward).\n"
                  "agentAddress udp:127.0.0.1:161\n"
-                 "trap2sink %s %s\n" % (trap_ip, community))
-    try:
-        chroot(root, "systemctl", "enable", "snmpd.service")
-    except subprocess.CalledProcessError:
-        libcalamares.utils.warn("postinstall: activation de snmpd dans la cible en echec.")
-    libcalamares.utils.debug("postinstall: collecteur SNMP %s configure." % trap_ip)
+                 "trap2sink %s %s %s\n"
+                 "authtrapenable 1\n"
+                 "linkUpDownNotifications yes\n" % (trap_ip, community, port))
+    for unit in snmp_units:
+        try:
+            chroot(root, "systemctl", "enable", unit)
+        except subprocess.CalledProcessError:
+            libcalamares.utils.warn("postinstall: activation de %s dans la cible en echec." % unit)
+    libcalamares.utils.debug("postinstall: collecteur SNMP %s:%s configure." % (trap_ip, port))
 
 
 def set_smb(root, smb):
@@ -201,9 +257,10 @@ def run():
         raise RuntimeError("postinstall: rootMountPoint absent du GlobalStorage.")
 
     smb = prompt_smb(cfg)
+    snmp = prompt_snmp(cfg)
 
     set_static_ip(root, cfg)
-    set_snmp(root, cfg)
+    set_snmp(root, cfg, snmp)
     set_smb(root, smb)
     set_user_services(root)
 

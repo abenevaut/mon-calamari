@@ -1,0 +1,45 @@
+#!/bin/sh
+# ==============================================================================
+# snmp-log-forward — transmet TOUT le journal systeme au collecteur SNMP :
+# chaque entree de journald (les logs de tous les services) part en un trap
+# SNMPv2c vers le collecteur declare par la ligne « trap2sink » de
+# /etc/snmp/snmpd.conf (posee a l'installation par le module Calamares
+# « postinstall »). Le port standard des traps est 162.
+#
+# Communaute et port sont lus dans la meme ligne trap2sink : une seule source
+# de configuration, partagee avec snmpd.
+#
+# Ne fait rien tant qu'aucun collecteur n'est configure (live, ou installation
+# ou l'envoi a ete desactive au dialogue Calamares) : dans ce cas le service
+# n'est pas active au demarrage, et s'il etait lance il sortirait aussitot.
+# ==============================================================================
+
+CONF=/etc/snmp/snmpd.conf
+[ -r "$CONF" ] || exit 0
+
+# Ligne « trap2sink <ip> [communaute] [port] » posee par le module postinstall.
+sink=$(grep -E '^[[:space:]]*trap2sink' "$CONF" | head -n 1)
+[ -n "$sink" ] || exit 0
+
+HOST=$(echo "$sink" | awk '{print $2}')
+COMMUNITY=$(echo "$sink" | awk '{print $3}')
+PORT=$(echo "$sink" | awk '{print $4}')
+[ -n "$HOST" ] || exit 0
+: "${COMMUNITY:=public}"
+: "${PORT:=162}"
+
+# Notification ad hoc sous l'entreprise net-snmp (8072), branche tutoriel
+# (9999) : une seule variable, la ligne de journal complete (date, machine,
+# service, message — format « short-iso » de journalctl). Le collecteur
+# journalise les traps recus (snmptrapd, supervision...).
+OID=.1.3.6.1.4.1.8072.9999.1
+
+# -n 0 : ne rejoue pas l'historique au demarrage, ne suit que les nouvelles
+# entrees ; -f : suit le journal en temps reel.
+journalctl -f -n 0 -o short-iso | while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    # Trap = UDP sans accuse de reception : un collecteur injoignable ne bloque
+    # jamais la machine, l'entree est simplement perdue.
+    snmptrap -v 2c -c "$COMMUNITY" "$HOST:$PORT" '' "$OID" \
+        "$OID.1" s "$line" >/dev/null 2>&1 || true
+done
