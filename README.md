@@ -269,7 +269,9 @@ qui applique les recommandations ANSSI de durcissement des systemes GNU/Linux.
   sur le live, une seule fois sur le systeme installe) : un serveur installe
   ne partage jamais ses cles avec l'ISO publique (risque d'usurpation/MITM).
 - **Heure NTP** : `systemd-timesyncd` installe et active au boot — horodatage
-  coherent des journaux d'audit, certificats TLS valides.
+  coherent des journaux d'audit, certificats TLS valides. Serveur par defaut :
+  `ntp.univ-angers.fr` (`etc/systemd/timesyncd.conf.d/99-ntp.conf`), avec le
+  pool Debian en repli si le serveur est injoignable.
 - **Divers** : `umask 027` (`etc/profile.d/99-umask.sh`), pas de core dumps et
   maxlogins bornes (`etc/security/limits.d/99-hardening.conf`), cron restreint
   a root/lisa (`etc/cron.allow`), bannières legales `/etc/issue{,.net}`.
@@ -383,7 +385,7 @@ différences :
 | Audit | identités (`passwd`/`shadow`/`group`…), sudoers, changements d'heure, modules noyau, connexions, montages | `etc/audit/rules.d/99-hardening.rules` |
 | Journaux | journald persistant (`/var/log/journal`) | `etc/systemd/journald.conf.d/99-persistent.conf` |
 | Mises à jour | security updates Debian automatiques (téléchargement + installation quotidiens) | `etc/apt/apt.conf.d/20auto-upgrades`, hook 0630 |
-| Heure | NTP via `systemd-timesyncd`, activé au boot — horodatage audit cohérent, TLS valide | `config/package-lists/security.list.chroot`, hook 0600 |
+| Heure | NTP via `systemd-timesyncd`, activé au boot : serveur `ntp.univ-angers.fr`, repli sur le pool Debian — horodatage audit cohérent, TLS valide | `etc/systemd/timesyncd.conf.d/99-ntp.conf`, `config/package-lists/security.list.chroot`, hook 0600 |
 | Docker | daemon **rootless** (unité utilisateur livrée par `/etc/skel`, linger, plages subuid/subgid), runtime `nvidia` par défaut, `DOCKER_HOST` exporté dans `.zshrc`, apparmor | hooks 0600/0610, `etc/skel/.config/systemd/user/docker.service`, `etc/skel/.config/docker/daemon.json`, `etc/docker/daemon.json` |
 | SNMP | `trap2sink` vers le collecteur (`snmp_trap_ip`, communauté `snmp_community`) ; snmpd n'écoute **que** en local — seuls les traps sortent | module `postinstall` → `etc/snmp/snmpd.conf` (cible) |
 | SMB | montage fstab (`_netdev`) + `/etc/smbcredentials` 0600, seulement si la case est cochée ; identifiants saisis à l'installation, rien en clair sur l'ISO | module `postinstall` (cible) |
