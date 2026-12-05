@@ -2,6 +2,6 @@
 # nvidia-container-toolkit (paquet absent de Debian trixie). Clé GPG :
 # nvidia.key, téléchargée et vérifiée par auto/config au moment du build.
 # Le dépôt reste présent sur le système installé, ce qui permet les mises
-# à jour du toolkit.
-# Chemin arch x86_64 (et non amd64), suite « / ».
-deb https://nvidia.github.io/libnvidia-container/stable/deb/x86_64 /
+# à jour du toolkit. Dépôt « flat » servi par GitHub Pages : répertoire
+# arch amd64 (comme pour les .deb : amd64, arm64, ppc64el), suite « / ».
+deb https://nvidia.github.io/libnvidia-container/stable/deb/amd64 /
