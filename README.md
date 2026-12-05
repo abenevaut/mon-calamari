@@ -84,7 +84,8 @@ elle appartient à root : `sudo chown $USER theForce-amd64.hybrid.iso`.
 ### Intégration continue
 
 À chaque push sur `main` (ou lancement manuel), l'action GitHub
-`.github/workflows/build-iso.yml` construit l'ISO sur un runner Ubuntu et
-l'attache au run : téléchargeable depuis l'onglet **Actions** (artefact
-`theForce-amd64-hybrid-iso`, avec sa somme SHA-256) ; le journal de build est
-attaché en cas d'échec.
+`.github/workflows/build-iso.yml` construit l'ISO — dans un conteneur Debian
+trixie privilégié sur le runner, car le live-build d'Ubuntu est trop ancien
+pour les options du projet — et l'attache au run : téléchargeable depuis
+l'onglet **Actions** (artefact `theForce-amd64-hybrid-iso`, avec sa somme
+SHA-256) ; le journal de build est attaché en cas d'échec.

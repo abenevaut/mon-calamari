@@ -1,8 +1,10 @@
 # ==============================================================================
 # Construction de l'ISO The Force et attachement du resultat au run.
 #
-# - Runner Ubuntu (famille Debian) : recette « Sur Debian/Ubuntu » du README,
-#   live-build + debootstrap via apt.
+# - Le live-build du runner Ubuntu est trop ancien pour les options du projet
+#   (squashfs zstd, --image-name...) : le build se fait dans un conteneur
+#   Debian trixie privilegie, la voie documentee du README pour un hote
+#   non-Debian.
 # - L'ISO produite et sa somme SHA-256 sont attachees au run (artefact
 #   telechargeable depuis l'onglet Actions) ; le journal build.log est
 #   attache en cas d'echec.
@@ -38,28 +40,31 @@ jobs:
       - name: Recuperer le depot
         uses: actions/checkout@v4
 
-      - name: Liberer de l'espace disque
-        # Le chroot + le cache + l'ISO demandent ~10 Go : on retire les
-        # grosses dependances preinstallees inutilement occupees du runner.
-        run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
-            /usr/local/share/powershell /usr/local/graalvm 2>/dev/null || true
-          sudo docker image prune -af >/dev/null 2>&1 || true
-          df -h /
+#      - name: Liberer de l'espace disque
+#        # Le chroot + le cache + l'ISO demandent ~10 Go : on retire les
+#        # grosses dependances preinstallees inutilement occupees du runner.
+#        run: |
+#          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+#            /usr/local/share/powershell /usr/local/graalvm 2>/dev/null || true
+#          sudo docker image prune -af >/dev/null 2>&1 || true
+#          df -h /
 
-      - name: Installer live-build
+      - name: Construire l'ISO (conteneur Debian trixie)
+        # Le live-build du runner Ubuntu ne connait pas les options du projet
+        # (--chroot-squashfs-compression-type/-level, --image-name...) : on
+        # construit dans un conteneur Debian trixie, la voie documentee du
+        # README pour un hote non-Debian. --privileged : lb build monte
+        # proc/sys dans le chroot. Sur un checkout frais, lb build regenere
+        # config/ depuis ce auto/config (miroir univ-pau epingle ci-dessus).
         run: |
-          sudo apt-get update
-          # live-build + debootstrap : la recette du README. Les paquets
-          # suivants sont normalement tires par ses Recommandations (outils
-          # d'emorcage BIOS/UEFI) : on les explicite par surete.
-          sudo apt-get install -y live-build debootstrap \
-            xorriso syslinux-common grub-pc-bin grub-efi-amd64-bin
-
-      - name: Construire l'ISO
-        run: |
-          ./clean.sh
-          ./build.sh
+          docker run --rm --privileged \
+            -v "$PWD":/work -w /work debian:trixie bash -c '
+            apt-get update &&
+            apt-get install -y live-build debootstrap \
+              xorriso syslinux-common grub-pc-bin grub-efi-amd64-bin &&
+            ./clean.sh &&
+            ./build.sh
+          '
           # Garde-fou : sous /bin/sh, « lb build 2>&1 | tee » masque le code de
           # retour de lb build (le tube rend celui de tee, toujours 0) — la
           # presence de l'ISO reste le verdict reel du build.
